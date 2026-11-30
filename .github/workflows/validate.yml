@@ -145,10 +145,10 @@ jobs:
                   // 每张卡片一张表，第一列宽度必须一致，否则各卡片的列会错开
                   colWidths: [...new Set([...document.querySelectorAll('table.bi-table')].map(
                     t => Math.round(t.querySelector('col.w-bicmd').getBoundingClientRect().width)))].length,
-                  // 顶栏要摊满浏览器；命令表要收在 78rem 里居中
+                  // 顶栏要摊满浏览器；命令表宽 = 50% + 39rem（两侧留白是原来 78rem 版的一半），居中
                   headerSlackL: hdr.left, headerSlackR: vw - hdr.right,
                   tableWidth: tbl.width, tableOffCenterBy: Math.abs((tbl.left + tbl.right) / 2 - vw / 2),
-                  maxTable: 78 * rem,
+                  maxTable: vw / 2 + 39 * rem,
                   // 顶栏高度随视口变，sticky 的列名行必须正好贴在顶栏底下
                   headerVar: getComputedStyle(document.documentElement).getPropertyValue('--header-h').trim(),
                   headerH: box('.site-header').height,
@@ -193,7 +193,9 @@ jobs:
               if (o.headerSlackL > SIDE || o.headerSlackR > SIDE)
                 add(\`顶栏没铺满，两侧空了 \${Math.round(o.headerSlackL)}/\${Math.round(o.headerSlackR)}px\`);
               // 命令表反过来必须收窄居中，不能跟着一起摊开
-              if (o.tableWidth > o.maxTable + 1) add(\`命令表宽 \${Math.round(o.tableWidth)}px，超过 78rem\`);
+              if (o.tableWidth > o.maxTable + 1) add(\`命令表宽 \${Math.round(o.tableWidth)}px，超过 50%+39rem\`);
+              // 宽屏上要真的比旧版 78rem 宽，两侧不再空一大块
+              if (width >= 1920 && o.tableWidth < o.maxTable - 3 * 16) add(\`宽屏下命令表只有 \${Math.round(o.tableWidth)}px，没有放宽\`);
               if (o.tableOffCenterBy > 2) add(\`命令表没居中，偏 \${Math.round(o.tableOffCenterBy)}px\`);
               // sticky 的列名行贴着顶栏底部，顶栏高度变了它得跟着变
               if (Math.abs(parseFloat(o.headerVar) - o.headerH) > 1) {

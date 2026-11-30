@@ -3,7 +3,7 @@
     "name": "ClaudeCodeCMD",
     "tagline": "Claude Code 内置命令速查 · 122 条全收录",
     "schemaVersion": "0.1.0",
-    "contentVersion": "4.13.0",
+    "contentVersion": "4.14.0",
     "updated": "2026-11-25",
     "uiLanguage": "zh-CN",
     "promptLanguage": "en",
@@ -49,7 +49,7 @@
     "colPurpose": "说明",
     "kindBuiltin": "内置",
     "groupJumpLead": "你现在要干什么",
-    "builtinLead": "Claude Code **自带**的命令，敲一下就能用。**同一类的放一组，组内按使用频率排**；最上面那 4 条是改完代码推荐的检查顺序。「配对」列是这条命令通常所在的那一串，**高亮的就是它自己** —— 点别的命令跳过去。别名写在说明后面。带「**N 种写法**」标签的行**点一下就展开**，列出这条命令配上各种固定参数的完整写法，点哪条复制哪条；没有固定参数的命令，「复制」就是完整命令。**已被官方移除的命令一条都没有**。",
+    "builtinLead": "Claude Code **自带**的命令，敲一下就能用。**同一类的放一组，组内按使用频率排**；最上面那 4 条是改完代码推荐的检查顺序。「配对」列是这条命令通常所在的那一串，**高亮的就是它自己** —— 点别的命令跳过去。别名写在说明后面。前面带「**▶ N 展开**」的行**点一下就展开**，列出这条命令配上各种固定参数的完整写法，点哪条复制哪条；没有固定参数的命令，「复制」就是完整命令。**已被官方移除的命令一条都没有**。",
     "colCopy": "复制",
     "copyCmd": "复制",
     "copied": "已复制 ✓",
@@ -58,7 +58,7 @@
     "colPairs": "配对",
     "pairsBefore": "先跑",
     "pairsAfter": "接着跑",
-    "variantsToggle": "{n} 种写法",
+    "variantsToggle": "{n} 展开",
     "variantsHint": "点一条就复制整条命令（带参数），粘进 Claude Code 直接回车",
     "variantsBase": "不带参数"
   },
@@ -78,7 +78,7 @@
     "items": [
       {
         "command": "/code-review",
-        "args": "[level] [--fix] [--comment] [target]",
+        "args": "[level] [--fix] [--comment] [--max-findings n|all|default] [target]",
         "purpose": "审改动里的正确性 bug；`--fix` 直接改，`ultra` 上云端深审",
         "variants": [
           {
@@ -152,6 +152,10 @@
           {
             "cmd": "/code-review ultra",
             "note": "云端深审"
+          },
+          {
+            "cmd": "/code-review ultra --post",
+            "note": "云端深审，结果贴到 PR"
           },
           {
             "cmd": "/code-review --max-findings all",
@@ -623,6 +627,12 @@
         "command": "/output-style",
         "args": "[style]",
         "purpose": "列出或切换输出风格",
+        "variants": [
+          {
+            "cmd": "/output-style concise",
+            "note": "示例"
+          }
+        ],
         "kind": "builtin",
         "group": "模式 · 模型",
         "source": "table"
@@ -700,12 +710,16 @@
       },
       {
         "command": "/autocompact",
-        "args": "[auto|size]",
+        "args": "[auto|tokens]",
         "purpose": "设自动压缩的触发点；`auto` 恢复默认",
         "variants": [
           {
             "cmd": "/autocompact auto",
             "note": "恢复默认触发点"
+          },
+          {
+            "cmd": "/autocompact 500k",
+            "note": "示例：50 万 token 时压缩"
           }
         ],
         "kind": "builtin",
@@ -739,6 +753,16 @@
         "command": "/copy",
         "args": "[N]",
         "purpose": "复制上一条回复；`/copy 2` 复制倒数第二条",
+        "variants": [
+          {
+            "cmd": "/copy 2",
+            "note": "倒数第二条"
+          },
+          {
+            "cmd": "/copy 3",
+            "note": "倒数第三条"
+          }
+        ],
         "kind": "builtin",
         "group": "上下文 · 对话",
         "source": "table"
@@ -848,6 +872,12 @@
         "command": "/loop",
         "args": "[interval] [prompt]",
         "purpose": "让提示词按间隔反复跑；不给间隔就由 Claude 自己定节奏",
+        "variants": [
+          {
+            "cmd": "/loop 5m",
+            "note": "示例：每 5 分钟；后面接提示词"
+          }
+        ],
         "kind": "skill",
         "group": "后台 · 并行 · 定时",
         "aliases": [
@@ -863,6 +893,26 @@
           {
             "cmd": "/goal clear",
             "note": "清掉当前目标"
+          },
+          {
+            "cmd": "/goal stop",
+            "note": "同 clear"
+          },
+          {
+            "cmd": "/goal off",
+            "note": "同 clear"
+          },
+          {
+            "cmd": "/goal reset",
+            "note": "同 clear"
+          },
+          {
+            "cmd": "/goal none",
+            "note": "同 clear"
+          },
+          {
+            "cmd": "/goal cancel",
+            "note": "同 clear"
           }
         ],
         "kind": "builtin",
@@ -1085,6 +1135,18 @@
           {
             "cmd": "/config --help",
             "note": "列出所有可设的 key"
+          },
+          {
+            "cmd": "/config verbose=true",
+            "note": "示例"
+          },
+          {
+            "cmd": "/config theme=dark",
+            "note": "示例"
+          },
+          {
+            "cmd": "/config model=sonnet",
+            "note": "示例"
           }
         ],
         "kind": "builtin",
@@ -1134,7 +1196,7 @@
       },
       {
         "command": "/import",
-        "args": "[codex|gemini|cursor] [--dry-run]",
+        "args": "[codex|gemini|cursor] [--dry-run] [--yes]",
         "purpose": "把 Codex、Gemini CLI 或 Cursor 的配置搬进来",
         "variants": [
           {
@@ -1145,6 +1207,10 @@
             "note": "只预览不写"
           },
           {
+            "cmd": "/import codex --yes",
+            "note": "不逐项确认"
+          },
+          {
             "cmd": "/import gemini"
           },
           {
@@ -1152,11 +1218,19 @@
             "note": "只预览不写"
           },
           {
+            "cmd": "/import gemini --yes",
+            "note": "不逐项确认"
+          },
+          {
             "cmd": "/import cursor"
           },
           {
             "cmd": "/import cursor --dry-run",
             "note": "只预览不写"
+          },
+          {
+            "cmd": "/import cursor --yes",
+            "note": "不逐项确认"
           }
         ],
         "kind": "builtin",
@@ -1485,9 +1559,20 @@
       {
         "command": "/focus",
         "purpose": "精简视图：只显示提问、工具摘要和最终回复",
+        "variants": [
+          {
+            "cmd": "/focus on",
+            "note": "仅 Remote Control"
+          },
+          {
+            "cmd": "/focus off",
+            "note": "仅 Remote Control"
+          }
+        ],
         "kind": "builtin",
         "group": "界面 · 外观 · 快捷键",
-        "source": "table"
+        "source": "table",
+        "args": "[on|off]"
       },
       {
         "command": "/tui",
@@ -1501,6 +1586,10 @@
           {
             "cmd": "/tui fullscreen",
             "note": "全屏渲染"
+          },
+          {
+            "cmd": "/tui default",
+            "note": "同 classic"
           }
         ],
         "kind": "builtin",

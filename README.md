@@ -68,7 +68,7 @@
 
 | 命令 | 配对 | 说明 |
 |---|---|---|
-| `/code-review` `[level] [--fix] [--comment] [target]` `skill` | `/diff` → **`/code-review`** → `/simplify` | 审改动里的正确性 bug；`--fix` 直接改，`ultra` 上云端深审 · 别名 `/review` `/ultrareview` `/ship:review` |
+| `/code-review` `[level] [--fix] [--comment] [--max-findings n|all|default] [target]` `skill` | `/diff` → **`/code-review`** → `/simplify` | 审改动里的正确性 bug；`--fix` 直接改，`ultra` 上云端深审 · 别名 `/review` `/ultrareview` `/ship:review` |
 | `/simplify` `[target]` `skill` | `/code-review` → **`/simplify`** → `/security-review` | 4 个 agent 并行查复用、精简、效率和抽象层次，直接改；不找 bug |
 | `/security-review` | `/simplify` → **`/security-review`** → `/verify` | 审当前分支相对默认分支的改动有没有安全漏洞 |
 | `/verify` `skill` | `/security-review` / `/run-skill-generator` → **`/verify`** → `/ship` | 构建并运行项目，亲眼确认改动生效，不只看测试 |
@@ -138,7 +138,7 @@
 | `/clear` `[name]` | `/recap` → **`/clear`** | 清空上下文，开新对话；只想腾地方用 `/compact` · 别名 `/reset` `/new` |
 | `/compact` `[instructions]` | `/context` → **`/compact`** → `/clear` | 把已有对话总结压缩，腾出上下文 |
 | `/context` `[all]` | **`/context`** → `/compact` | 用彩色方格图看上下文占用，附优化建议 |
-| `/autocompact` `[auto|size]` | **`/autocompact`** → `/context` | 设自动压缩的触发点；`auto` 恢复默认 |
+| `/autocompact` `[auto|tokens]` | **`/autocompact`** → `/context` | 设自动压缩的触发点；`auto` 恢复默认 |
 | `/btw` `[question]` | — | 问个旁支问题，不进对话历史 |
 | `/recap` | — | 生成本会话的一行摘要 |
 | `/copy` `[N]` | — | 复制上一条回复；`/copy 2` 复制倒数第二条 |
@@ -206,7 +206,7 @@
 | `/hooks` | — | 查看 hook 配置 |
 | `/add-dir` `<path>` | — | 给会话加一个可访问的目录 |
 | `/cd` `<path>` | — | 把会话移到另一个工作目录，对话保留 |
-| `/import` `[codex|gemini|cursor] [--dry-run]` | — | 把 Codex、Gemini CLI 或 Cursor 的配置搬进来 |
+| `/import` `[codex|gemini|cursor] [--dry-run] [--yes]` | — | 把 Codex、Gemini CLI 或 Cursor 的配置搬进来 |
 
 ### 扩展：MCP / skill / plugin（12）
 
@@ -252,7 +252,7 @@
 |---|---|---|
 | `/theme` | — | 换配色主题 |
 | `/color` `[color|default]` | — | 设置本会话输入栏的颜色 |
-| `/focus` | — | 精简视图：只显示提问、工具摘要和最终回复 |
+| `/focus` `[on|off]` | — | 精简视图：只显示提问、工具摘要和最终回复 |
 | `/tui` `[classic|fullscreen]` | — | 切换经典 / 全屏渲染，带着对话重启 |
 | `/scroll-speed` | — | 调滚轮速度（仅全屏渲染） |
 | `/statusline` | — | 配置状态栏 |
@@ -314,17 +314,18 @@
 
 ## 点一下展开：带参数的完整写法
 
-网页上带「**N 种写法**」标签的行，**点一下这一行就展开**，下面列出这条命令配上各种**固定参数**的完整写法 —— 点哪条复制哪条，粘进 Claude Code 直接回车，不用自己补参数。
+网页上命令名前面带「**▶ N 展开**」的行，**点一下这一行就展开**，下面按顺序一条一行列出这条命令配上各种**固定参数**的完整写法 —— 点哪条复制哪条，粘进 Claude Code 直接回车，不用自己补参数。
 
 - 只展开官方文档里**写死的**参数值（级别、开关、子命令、固定选项），参数能组合的就全组合出来（`/code-review` 是 6 档级别 × 改 / 评论 / 都不）。
+- 官方文档里给了示例的（`/config verbose=true` `/autocompact 500k` `/loop 5m`），示例也列进来，备注写「示例」。
 - 自由填写的参数（`[prompt]` `[target]` `<path>` 这种）没法穷举，不展开；这类命令和没有参数的命令一样，「复制」复制的就是完整命令本身。
 - 展开后第一条永远是不带参数的本体。
 
-共 21 条命令可展开、90 种带参数的写法：
+共 25 条命令可展开、110 种带参数的写法：
 
 | 命令 | 带参数的写法 |
 |---|---|
-| `/code-review` | `/code-review --fix` `/code-review --comment` `/code-review low` `/code-review low --fix` `/code-review low --comment` `/code-review medium` `/code-review medium --fix` `/code-review medium --comment` `/code-review high` `/code-review high --fix` `/code-review high --comment` `/code-review xhigh` `/code-review xhigh --fix` `/code-review xhigh --comment` `/code-review max` `/code-review max --fix` `/code-review max --comment` `/code-review ultra` `/code-review --max-findings all` `/code-review --max-findings default` |
+| `/code-review` | `/code-review --fix` `/code-review --comment` `/code-review low` `/code-review low --fix` `/code-review low --comment` `/code-review medium` `/code-review medium --fix` `/code-review medium --comment` `/code-review high` `/code-review high --fix` `/code-review high --comment` `/code-review xhigh` `/code-review xhigh --fix` `/code-review xhigh --comment` `/code-review max` `/code-review max --fix` `/code-review max --comment` `/code-review ultra` `/code-review ultra --post` `/code-review --max-findings all` `/code-review --max-findings default` |
 | `/ship` | `/ship +bot` `/ship stop` |
 | `/steward` | `/steward +bot` `/steward stop` |
 | `/doctor` | `/doctor prompt-audit` |
@@ -332,18 +333,22 @@
 | `/effort` | `/effort low` `/effort medium` `/effort high` `/effort xhigh` `/effort max` `/effort auto` `/effort status` `/effort ultracode` `/effort ultracode on` `/effort ultracode off` |
 | `/fast` | `/fast on` `/fast off` |
 | `/advisor` | `/advisor fable` `/advisor opus` `/advisor sonnet` `/advisor off` |
+| `/output-style` | `/output-style concise` |
 | `/context` | `/context all` |
-| `/autocompact` | `/autocompact auto` |
-| `/goal` | `/goal clear` |
-| `/config` | `/config --help` |
-| `/import` | `/import codex` `/import codex --dry-run` `/import gemini` `/import gemini --dry-run` `/import cursor` `/import cursor --dry-run` |
+| `/autocompact` | `/autocompact auto` `/autocompact 500k` |
+| `/copy` | `/copy 2` `/copy 3` |
+| `/loop` | `/loop 5m` |
+| `/goal` | `/goal clear` `/goal stop` `/goal off` `/goal reset` `/goal none` `/goal cancel` |
+| `/config` | `/config --help` `/config verbose=true` `/config theme=dark` `/config model=sonnet` |
+| `/import` | `/import codex` `/import codex --dry-run` `/import codex --yes` `/import gemini` `/import gemini --dry-run` `/import gemini --yes` `/import cursor` `/import cursor --dry-run` `/import cursor --yes` |
 | `/mcp` | `/mcp reconnect all` `/mcp enable all` `/mcp disable all` |
 | `/plugin` | `/plugin list` `/plugin install` `/plugin enable` `/plugin disable` |
 | `/reload-plugins` | `/reload-plugins --force` |
 | `/claude-api` | `/claude-api migrate` `/claude-api upgrade` `/claude-api api-version` `/claude-api managed-agents-onboard` `/claude-api managed-agents-secure` `/claude-api prompt-audit` `/claude-api cost-optimize` `/claude-api latency-optimize` `/claude-api build-eval` `/claude-api hillclimb` `/claude-api preserved-thinking-migration` |
 | `/design` | `/design consent` `/design revoke` |
 | `/color` | `/color red` `/color blue` `/color green` `/color yellow` `/color purple` `/color orange` `/color pink` `/color cyan` `/color default` |
-| `/tui` | `/tui classic` `/tui fullscreen` |
+| `/focus` | `/focus on` `/focus off` |
+| `/tui` | `/tui classic` `/tui fullscreen` `/tui default` |
 | `/voice` | `/voice hold` `/voice tap` `/voice off` |
 
 ---
@@ -371,7 +376,7 @@ commands.json   ← 所有内容都在这，唯一需要手写的文件
 
 改文案 = 改 `commands.json` 推一下，Pages 直接生效，没有构建步骤。`app.js` 里不含任何具体命令内容。
 
-**版面分两档**：顶栏用 `.bleed`，铺满整个浏览器宽度（宽屏上分组跳转能排成一行，两侧不浪费）；命令表用 `.wrap`，收在 78rem 里居中（一行读到底反而难扫）。顶栏高度会随视口宽度变，所以 `app.js` 实测它的高度写进 `--header-h`，sticky 的列名行和锚点滚动偏移都跟着这个变量走 —— 写死会在宽屏露缝。CI 里按 390 / 1280 / 2560 三档验这三件事。
+**版面分两档**：顶栏用 `.bleed`，铺满整个浏览器宽度（宽屏上分组跳转能排成一行，两侧不浪费）；命令表用 `.wrap`，宽度 `50% + 39rem` 居中 —— 两侧留白只有「视口减 78rem」的四分之一，宽屏越宽表越宽，但不贴边。顶栏高度会随视口宽度变，所以 `app.js` 实测它的高度写进 `--header-h`，sticky 的列名行和锚点滚动偏移都跟着这个变量走 —— 写死会在宽屏露缝。CI 里按 390 / 1280 / 2560 三档验这三件事。
 
 **改完要把 `meta.contentVersion` 加一位** —— `index.html` 用 `?v=<contentVersion>` 破缓存（Pages 对静态资源发 `max-age=600`，不换 URL 浏览器会继续用旧的 JS/CSS）。CI 会检查两者一致。
 

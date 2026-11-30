@@ -46,7 +46,8 @@ a { color: var(--accent); text-underline-offset: 2px; }
 
 /* .wrap = 收窄居中，给命令表用（一行读到底太长反而难扫）
    .bleed = 摊满整个浏览器宽度，给顶栏和时间条用 —— 宽屏上那两条本来就该铺开 */
-.wrap  { max-width: 78rem; margin-inline: auto; padding-inline: 1.1rem; }
+/* 两侧留白是「视口减 78rem」的一半再各收一半：宽度 = 50% + 39rem，宽屏越宽表越宽，但仍居中留边 */
+.wrap  { max-width: calc(50% + 39rem); margin-inline: auto; padding-inline: 1.1rem; }
 .bleed { max-width: none; margin-inline: 0; padding-inline: 1.6rem; }
 @media (max-width: 40rem) { .bleed { padding-inline: .7rem; } }
 
@@ -417,7 +418,7 @@ table.builtins td:first-child { width: 17rem; }
 
 /* ── ① 内置命令主表 ─────────────────────────────────── */
 
-col.w-bicmd   { width: 18rem; }
+col.w-bicmd   { width: 22.5rem; }
 col.w-bicopy  { width: 4.5rem; }
 col.w-bipairs { width: 21rem; }
 
@@ -594,17 +595,22 @@ a.cmd-link::after { content: "↗"; font-size: .7em; margin-left: .1em; opacity:
   table.legend-table { display: none; }
 }
 
-/* ── 带固定参数的命令：点行展开，列出完整写法，点哪条复制哪条 ── */
+/* ── 带固定参数的命令：点行展开，按顺序一条一行列出完整写法，点哪条复制哪条 ── */
 tr.bi-row.has-var { cursor: pointer; }
-.var-toggle {
-  font: inherit; font-size: .68rem; font-weight: 600; cursor: pointer; white-space: nowrap;
-  margin-left: .4rem; padding: .02rem .4rem .02rem .3rem; border-radius: 999px;
-  background: var(--accent-soft); color: var(--accent);
-  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+/* 展开按钮在命令名前面，固定宽度；没有的行留同宽空位，命令名竖着对齐 */
+.var-toggle, .var-slot {
+  display: inline-block; width: 4.3rem; margin-right: .45rem; box-sizing: border-box;
   vertical-align: .08em;
 }
+.var-toggle {
+  font: inherit; font-size: .68rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+  padding: .02rem .35rem; border-radius: 999px; text-align: left;
+  background: var(--accent-soft); color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  font-variant-numeric: tabular-nums;
+}
 .var-toggle::before {
-  content: "▶"; display: inline-block; font-size: .7em; margin-right: .25rem; transition: transform .12s;
+  content: "▶"; display: inline-block; font-size: .7em; margin-right: .3rem; transition: transform .12s;
 }
 .var-toggle:hover { border-color: var(--accent); }
 tr.bi-row.open { background: var(--bg-hover); }
@@ -617,25 +623,24 @@ tr.bi-var > td {
   border-bottom: 1px solid var(--border);
 }
 tr.bi-var[hidden] { display: none !important; }
-.var-hint { margin: 0 0 .4rem; font-size: .72rem; color: var(--fg-faint); }
-.var-grid {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(21rem, 1fr)); gap: .3rem .4rem;
+.var-hint { margin: 0 0 .35rem; font-size: .72rem; color: var(--fg-faint); }
+.var-list {
+  display: flex; flex-direction: column; gap: .2rem;
   padding-left: .6rem; border-left: 2px solid var(--accent);
 }
+/* 一条写法一整行：命令 | 备注 | 复制状态 */
 .var-btn {
-  display: flex; align-items: baseline; justify-content: space-between; gap: .6rem;
-  min-width: 0; text-align: left; cursor: pointer;
-  font: inherit; padding: .28rem .55rem; border-radius: 6px;
-  background: var(--bg-sunken); color: var(--fg); border: 1px solid var(--border-strong);
+  display: grid; grid-template-columns: minmax(max-content, 24rem) 1fr auto; align-items: baseline;
+  gap: 1rem; width: 100%; text-align: left; cursor: pointer;
+  font: inherit; padding: .26rem .7rem; border-radius: 6px;
+  background: var(--bg-sunken); color: var(--fg); border: 1px solid var(--border);
 }
 .var-btn:hover { border-color: var(--accent); }
 .var-btn:hover .var-cmd { color: var(--accent); }
-/* 命令本身永远完整显示，挤不下时只省略右边的备注 */
-.var-cmd { font-size: .8rem; white-space: nowrap; flex-shrink: 0; }
-.var-state {
-  font-size: .7rem; color: var(--fg-faint); white-space: nowrap;
-  min-width: 0; overflow: hidden; text-overflow: ellipsis;
-}
+.var-cmd { font-size: .82rem; white-space: nowrap; }
+.var-note { font-size: .74rem; color: var(--fg-muted); min-width: 0; }
+.var-state { font-size: .7rem; color: var(--fg-faint); white-space: nowrap; }
+.var-btn:hover .var-state { color: var(--accent); }
 .var-btn.done { background: var(--risk-low-bg); border-color: var(--risk-low-fg); }
 .var-btn.done .var-state { color: var(--risk-low-fg); font-weight: 600; }
 .var-btn.failed { background: var(--risk-high-bg); border-color: var(--risk-high-fg); }
@@ -644,7 +649,11 @@ tr.bi-var[hidden] { display: none !important; }
 @media (max-width: 44rem) {
   table.bi-table:not(.legend-table) tr.bi-var, tr.bi-var > td { display: block; width: auto; }
   tr.bi-var > td { padding: .1rem .5rem .6rem; }
-  .var-grid { grid-template-columns: 1fr; padding-left: .45rem; }
-  .var-btn { padding: .4rem .55rem; }
+  .var-list { padding-left: .45rem; }
+  /* 手机上备注挪到命令下面，命令本身不被挤断 */
+  .var-btn { grid-template-columns: 1fr auto; gap: .1rem .6rem; padding: .4rem .55rem; }
+  .var-note { grid-column: 1; grid-row: 2; }
+  .var-state { grid-column: 2; grid-row: 1; }
+  .var-cmd { white-space: normal; word-break: break-word; }
 }
 @media print { tr.bi-var { display: none !important; } }

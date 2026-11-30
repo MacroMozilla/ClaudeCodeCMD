@@ -150,16 +150,17 @@
     var kind = it.kind !== "builtin"
       ? '<span class="kind-tag k-' + esc(it.kind) + '">' + esc(kindLabel(it.kind)) + "</span>" : "";
     var nv = (it.variants || []).length;
+    // 展开按钮放在命令名前面；没有可展开写法的行留一个等宽空位，命令名才对得齐
     var toggle = nv
       ? '<button type="button" class="var-toggle" aria-expanded="false" aria-controls="' +
           esc(slug(it.command)) + '-v">' + esc(ui.variantsToggle.replace("{n}", nv + 1)) + "</button>"
-      : "";
+      : '<span class="var-slot" aria-hidden="true"></span>';
 
     return el(
       '<tr class="cmd-row bi-row' + (nv ? " has-var" : "") + '" id="' + esc(slug(it.command)) +
         '" data-kind="' + esc(it.kind) + '" data-off="' + (offtable ? "1" : "0") + '">' +
         '<td class="c-bicmd" title="' + esc(it.command + (it.args ? " " + it.args : "")) + '">' +
-          '<code class="bi-name">' + esc(it.command) + "</code>" + toggle +
+          toggle + '<code class="bi-name">' + esc(it.command) + "</code>" +
           (it.args ? '<span class="bi-args">' + esc(it.args) + "</span>" : "") +
           kind + offtable + "</td>" +
         '<td class="c-bicopy">' +
@@ -172,7 +173,7 @@
     );
   }
 
-  /* 展开行：这条命令配上各种固定参数的完整写法，一条一个按钮，点哪条复制哪条。
+  /* 展开行：这条命令配上各种固定参数的完整写法，按顺序一条一行，点哪条复制哪条。
      第一条永远是不带参数的本体，免得展开后还得回到上面那行去复制。 */
   function renderVariantRow(it) {
     var ui = DATA.ui;
@@ -180,10 +181,11 @@
     return el(
       '<tr class="bi-var" id="' + esc(slug(it.command)) + '-v" hidden><td colspan="4">' +
         '<p class="var-hint">' + esc(ui.variantsHint) + "</p>" +
-        '<div class="var-grid">' + all.map(function (v) {
+        '<div class="var-list">' + all.map(function (v) {
           return '<button type="button" class="var-btn" data-copy="' + esc(v.cmd) + '" title="' +
             esc(ui.copyCmdHint) + '"><code class="var-cmd">' + esc(v.cmd) + "</code>" +
-            '<span class="var-state">' + (v.note ? esc(v.note) : "") + "</span></button>";
+            '<span class="var-note">' + (v.note ? esc(v.note) : "") + "</span>" +
+            '<span class="var-state">' + esc(ui.copyCmd) + "</span></button>";
         }).join("") + "</div>" +
       "</td></tr>"
     );
