@@ -180,25 +180,38 @@
     var all = [{ cmd: it.command, note: ui.variantsBase }].concat(it.variants);
     return el(
       '<tr class="bi-var" id="' + esc(slug(it.command)) + '-v" hidden><td colspan="4">' +
+        '<div class="var-anim"><div class="var-inner">' +
         '<p class="var-hint">' + esc(ui.variantsHint) + "</p>" +
-        '<div class="var-list">' + all.map(function (v) {
-          return '<button type="button" class="var-btn" data-copy="' + esc(v.cmd) + '" title="' +
+        '<div class="var-list">' + all.map(function (v, i) {
+          return '<button type="button" class="var-btn" style="--i:' + Math.min(i, 14) +
+            '" data-copy="' + esc(v.cmd) + '" title="' +
             esc(ui.copyCmdHint) + '"><code class="var-cmd">' + esc(v.cmd) + "</code>" +
             '<span class="var-note">' + (v.note ? esc(v.note) : "") + "</span>" +
             '<span class="var-state">' + esc(ui.copyCmd) + "</span></button>";
         }).join("") + "</div>" +
-      "</td></tr>"
+      "</div></div></td></tr>"
     );
   }
 
+  /* 展开 / 收起带动画：先取消 hidden 让它占位，下一帧加 .is-open，高度从 0 滑到内容高。
+     收起时反过来，等动画走完再 hidden。不用 transitionend —— 关了动画（减少动态效果）时它不触发。 */
+  var VAR_MS = 260;
   function toggleVariants(row, open) {
     var sub = document.getElementById(row.id + "-v");
     if (!sub) return;
-    if (open === undefined) open = sub.hidden;
-    sub.hidden = !open;
+    if (open === undefined) open = !row.classList.contains("open");
     row.classList.toggle("open", open);
     var t = row.querySelector(".var-toggle");
     if (t) t.setAttribute("aria-expanded", String(open));
+    clearTimeout(sub._t);
+    if (open) {
+      sub.hidden = false;
+      sub.offsetHeight; // 强制回流，保证从收起状态开始过渡
+      sub.classList.add("is-open");
+    } else {
+      sub.classList.remove("is-open");
+      sub._t = setTimeout(function () { if (!row.classList.contains("open")) sub.hidden = true; }, VAR_MS);
+    }
   }
 
   function renderBuiltins() {
@@ -275,7 +288,11 @@
       if (row) row.hidden = !ok;
       // 展开行跟着主行走：主行被筛掉就一起藏；回来时保持原来的展开状态
       var sub = document.getElementById(slug(it.command) + "-v");
-      if (sub) sub.hidden = !ok || !row.classList.contains("open");
+      if (sub) {
+        var vis = ok && row.classList.contains("open");
+        sub.hidden = !vis;
+        sub.classList.toggle("is-open", vis);
+      }
       if (ok) shown++;
     });
 
@@ -364,6 +381,70 @@
     }).join(" · ");
   }
 
+  var DOWN = null;
+  document.addEventListener("pointerdown", function (e) { DOWN = { x: e.clientX, y: e.clientY }; }, true);
+  function dragged(e) {
+    // detail 0 = 键盘回车 / 程序触发的点击，没有按下的位置可比，不算拖动
+    if (!e.detail || !DOWN) return false;
+    return Math.abs(e.clientX - DOWN.x) > 6 || Math.abs(e.clientY - DOWN.y) > 6;
+  }
+
+  /* 列宽按内容量：命令、复制、配对三列各取本列最长那条的自然宽度，说明列拿剩下的。
+     这样每列内容到下一列之间只剩单元格内边距，间隔一致；宽屏多出来的空间全给说明。
+     个别特别长的（比第二长还长 30% 以上，如 /code-review 那串参数）不撑宽整列，在格子里折行，完整显示。
+     说明列至少留 28rem，保证说明在电脑宽度下不超过两行；不够时命令列和配对列按比例让出来、折行。 */
+  function measureColumns() {
+    var t = el('<table class="bi-table col-measure" aria-hidden="true"><tbody></tbody></table>');
+    var tb = t.querySelector("tbody");
+    $$("#builtin-body tr.bi-row").forEach(function (r) {
+      var c = r.cloneNode(true);
+      c.removeAttribute("id"); c.hidden = false; c.className = "bi-row";
+      c.querySelector("td.c-bipurpose").innerHTML = "";
+      tb.appendChild(c);
+    });
+    $("#builtin-body").appendChild(t);
+    var out = {};
+    ["c-bicmd", "c-bicopy", "c-bipairs"].forEach(function (k) {
+      var ws = $$("td." + k, tb).map(function (td) {
+        if (!td.offsetWidth) return 0;
+        var rg = document.createRange(); rg.selectNodeContents(td);
+        var right = -Infinity, rects = rg.getClientRects();
+        Array.prototype.forEach.call(rects, function (x) { if (x.width) right = Math.max(right, x.right); });
+        if (right === -Infinity) return 0;
+        var cs = getComputedStyle(td), box = td.getBoundingClientRect();
+        return Math.ceil(right - box.left + parseFloat(cs.paddingRight));
+      }).sort(function (a, b) { return b - a; });
+      while (ws.length > 1 && ws[0] > ws[1] * 1.3) ws.shift();
+      out[k] = ws[0] || 0;
+    });
+    // 命令列的下限：最长的命令名（不折行）+ 展开按钮位 + 两侧内边距
+    var cell = $("td.c-bicmd", tb), cs = cell && getComputedStyle(cell);
+    out.minCmd = cell ? Math.ceil(Math.max.apply(null, $$(".bi-name", tb).map(function (n) {
+      return n.getBoundingClientRect().width + (n.previousElementSibling ? n.previousElementSibling.getBoundingClientRect().width : 0);
+    })) + 8 + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight)) : 0;
+    t.remove();
+    return out;
+  }
+  function sizeColumns() {
+    var styleEl = $("#col-sizes") || document.head.appendChild(el('<style id="col-sizes"></style>'));
+    if (window.matchMedia("(max-width: 44rem)").matches) { styleEl.textContent = ""; return; }
+    // 每次都重新量：配对列在 62rem 以下是隐藏的，量出来是 0，不能缓存
+    var m = measureColumns();
+    var rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    var total = $("#builtin-body").getBoundingClientRect().width;
+    var cmd = m["c-bicmd"], copy = m["c-bicopy"], pairs = m["c-bipairs"];
+    var room = total - copy - 28 * rem;
+    if (cmd + pairs > room) {
+      var k = Math.max(room, 0) / (cmd + pairs);
+      cmd = Math.floor(cmd * k); pairs = Math.floor(pairs * k);
+    }
+    if (cmd < m.minCmd) { pairs = Math.max(pairs - (m.minCmd - cmd), 0); cmd = m.minCmd; }
+    styleEl.textContent =
+      "col.w-bicmd{width:" + cmd + "px}" +
+      "col.w-bicopy{width:" + copy + "px}" +
+      (pairs ? "col.w-bipairs{width:" + pairs + "px}" : "");
+  }
+
   function wireEvents() {
     document.addEventListener("click", function (e) {
       var btn = e.target.closest("button[data-copy]");
@@ -372,9 +453,10 @@
       var link = e.target.closest('a[href^="#"]');
       if (!link) {
         // 点有参数写法的那一行（链接、按钮之外的地方）就展开 / 收起；拖选文字不算点击
+        // 这一行的任何地方都算（按钮、链接已在上面各自处理）；只有按下后拖动过（在选字）不算
         var row = e.target.closest("tr.bi-row.has-var");
-        var sel = window.getSelection && String(window.getSelection());
-        if (row && !sel) toggleVariants(row);
+        if (row && (e.target.closest(".var-toggle") || !dragged(e))) toggleVariants(row);
+        DOWN = null;
         return;
       }
       var id = decodeURIComponent(link.getAttribute("href").slice(1));
@@ -431,6 +513,10 @@
       renderBuiltins();
       wireEvents();
       trackHeaderHeight();
+      sizeColumns();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(sizeColumns);
+      var rz;
+      window.addEventListener("resize", function () { clearTimeout(rz); rz = setTimeout(sizeColumns, 120); }, { passive: true });
       apply();
       if (location.hash) {
         var node = document.getElementById(decodeURIComponent(location.hash.slice(1)));

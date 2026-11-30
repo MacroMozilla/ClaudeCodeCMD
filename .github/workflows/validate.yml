@@ -152,6 +152,9 @@ jobs:
                   // 顶栏高度随视口变，sticky 的列名行必须正好贴在顶栏底下
                   headerVar: getComputedStyle(document.documentElement).getPropertyValue('--header-h').trim(),
                   headerH: box('.site-header').height,
+                  // 列宽按内容量出来：命令列里的内容一个字都不能被截掉
+                  cmdClipped: [...document.querySelectorAll('td.c-bicmd')].filter(t => t.scrollWidth > t.clientWidth + 1)
+                    .map(t => t.parentElement.id),
                 };
               });
               // 点一行展开、点一条写法复制：每个宽度都点开全部，量有没有撑破版面、命令有没有被截断
@@ -185,6 +188,7 @@ jobs:
               if (o.rows !== data.builtins.items.length) add(\`应渲染 \${data.builtins.items.length} 行，实际 \${o.rows}\`);
               if (o.cards !== data.builtins.groups.length) add(\`应 \${data.builtins.groups.length} 张分组卡片，实际 \${o.cards}\`);
               if (o.overflow > 0) add('出现横向溢出 ' + o.overflow + 'px');
+              if (o.cmdClipped.length) add('命令列被截断：' + o.cmdClipped.slice(0, 5).join(', '));
               // 窄屏故意退回 table-layout:auto，只在宽屏要求列对齐
               if (width >= 1280 && o.colWidths !== 1) add('各卡片列宽没对齐');
 
