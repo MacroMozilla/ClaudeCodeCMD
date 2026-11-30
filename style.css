@@ -426,7 +426,17 @@ col.w-bipairs { width: 21rem; }
 table.bi-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
 table.bi-table td { vertical-align: top; }
 /* 超长参数串（/code-review 那种）单行省略，鼠标悬停看全，避免把行撑成四行 */
-td.c-bicmd { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 命令列宽度由 app.js 按内容量出来；超过上限的长参数串在格子里折行，完整显示，不截断 */
+td.c-bicmd { white-space: normal; overflow-wrap: anywhere; }
+/* 折行时第二行对齐到命令名，不缩回到展开按钮底下（悬挂缩进 = 按钮宽 + 间距） */
+table.bi-table:not(.col-measure) td.c-bicmd { padding-left: calc(.85rem + 4.75rem); text-indent: -4.75rem; }
+td.c-bicmd .bi-name, td.c-bicmd .var-toggle, td.c-bicmd .var-slot, td.c-bicmd .kind-tag { white-space: nowrap; }
+/* 量列宽用的隐形表：自动布局 + 不折行，量出每列最宽那条的自然宽度 */
+table.col-measure {
+  position: absolute !important; left: -99999px; top: 0; visibility: hidden;
+  width: auto !important; table-layout: auto !important; display: table !important;
+}
+table.col-measure td { white-space: nowrap !important; }
 td.c-bipairs { white-space: normal; font-size: .76rem; line-height: 1.55; }
 td.c-bicopy, th.c-bicopy { text-align: left; padding-left: .3rem; }
 .bi-alias-wrap { margin-left: .3rem; }
@@ -618,11 +628,23 @@ tr.bi-row.open .var-toggle { background: var(--accent); color: var(--bg); }
 tr.bi-row.open .var-toggle::before { transform: rotate(90deg); }
 tr.bi-row.open td { border-bottom-color: transparent; }
 
-tr.bi-var > td {
-  padding: .1rem .85rem .7rem; background: var(--bg-hover);
-  border-bottom: 1px solid var(--border);
-}
+/* 展开动画：外层 grid 行高 0fr → 1fr（高度滑开），内容淡入；每条写法错落着从上方落下 */
+tr.bi-var > td { padding: 0; background: var(--bg-hover); border-bottom: 1px solid transparent; transition: border-color .26s; }
+tr.bi-var.is-open > td { border-bottom-color: var(--border); }
 tr.bi-var[hidden] { display: none !important; }
+.var-anim {
+  display: grid; grid-template-rows: 0fr; opacity: 0;
+  transition: grid-template-rows .26s cubic-bezier(.2, .8, .2, 1), opacity .2s ease;
+}
+tr.bi-var.is-open .var-anim { grid-template-rows: 1fr; opacity: 1; }
+.var-inner { overflow: hidden; min-height: 0; padding: 0 .85rem; transition: padding .26s cubic-bezier(.2, .8, .2, 1); }
+tr.bi-var.is-open .var-inner { padding: .1rem .85rem .7rem; }
+tr.bi-var.is-open .var-btn { animation: var-in .32s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 18ms); }
+@keyframes var-in { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: none; } }
+/* 行本身：展开时左侧亮一道橙边，和下面写法列表的竖线接上 */
+tr.bi-row.has-var td:first-child { transition: box-shadow .2s; }
+tr.bi-row.open td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.var-toggle { transition: background-color .2s, color .2s, border-color .2s; }
 .var-hint { margin: 0 0 .35rem; font-size: .72rem; color: var(--fg-faint); }
 .var-list {
   display: flex; flex-direction: column; gap: .2rem;
@@ -648,7 +670,7 @@ tr.bi-var[hidden] { display: none !important; }
 
 @media (max-width: 44rem) {
   table.bi-table:not(.legend-table) tr.bi-var, tr.bi-var > td { display: block; width: auto; }
-  tr.bi-var > td { padding: .1rem .5rem .6rem; }
+  tr.bi-var.is-open .var-inner { padding: .1rem .5rem .6rem; }
   .var-list { padding-left: .45rem; }
   /* 手机上备注挪到命令下面，命令本身不被挤断 */
   .var-btn { grid-template-columns: 1fr auto; gap: .1rem .6rem; padding: .4rem .55rem; }
