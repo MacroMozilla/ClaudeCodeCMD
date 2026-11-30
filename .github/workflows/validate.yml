@@ -63,6 +63,20 @@ jobs:
                       if pr.get('command') == i['command']:
                           errs.append(f"{i['command']}: 配对指向了自己")
 
+          # 展开写法：每条都得以本命令开头、带上参数，且不重复 —— 否则复制出来的东西敲下去没反应
+          nvar = 0
+          for i in b['items']:
+              vs = i.get('variants', [])
+              cmds = [v.get('cmd', '') for v in vs]
+              for v in cmds:
+                  nvar += 1
+                  if not v.startswith(i['command'] + ' ') or v.strip() != v or '  ' in v:
+                      errs.append(f"{i['command']}: 展开写法「{v}」必须是「{i['command']} 参数」")
+              for v, n in collections.Counter(cmds).items():
+                  if n > 1: errs.append(f"{i['command']}: 展开写法「{v}」重复 {n} 次")
+              if vs and not i.get('args'):
+                  errs.append(f"{i['command']}: 有展开写法却没写 args")
+
           # 这张表只写「当前版本还能用的」—— 墓碑行不许再混进来
           for i in b['items']:
               if any(w in i['purpose'] for w in ('已移除', '已废弃', 'Removed in', 'Deprecated')):
@@ -74,7 +88,7 @@ jobs:
           if errs:
               print('\n'.join('  ✗ ' + e for e in errs)); sys.exit(1)
           na = sum(len(i.get('aliases', [])) for i in b['items'])
-          print(f"OK — {len(b['items'])} 条命令 / {na} 个别名 / {len(b['groups'])} 个分组 / {npairs} 条配对，引用全部可解析")
+          print(f"OK — {len(b['items'])} 条命令 / {na} 个别名 / {len(b['groups'])} 个分组 / {npairs} 条配对 / {nvar} 种展开写法，引用全部可解析")
           PY
 
       - name: index.html asset versions match contentVersion
@@ -140,8 +154,33 @@ jobs:
                   headerH: box('.site-header').height,
                 };
               });
+              // 点一行展开、点一条写法复制：每个宽度都点开全部，量有没有撑破版面、命令有没有被截断
+              const withVar = data.builtins.items.filter(i => (i.variants || []).length);
+              const first = withVar[0];
+              await p.click('#bi-' + first.command.slice(1) + ' td.c-bicmd');
+              const v = await p.evaluate(id => {
+                const sub = document.getElementById(id);
+                return { open: !!sub && !sub.hidden,
+                         btns: sub ? sub.querySelectorAll('.var-btn').length : 0,
+                         cmds: sub ? [...sub.querySelectorAll('.var-btn')].map(b => b.dataset.copy) : [] };
+              }, 'bi-' + first.command.slice(1) + '-v');
+              await p.evaluate(() => document.querySelectorAll('tr.bi-row.has-var:not(.open) .var-toggle')
+                .forEach(t => t.click()));
+              const vo = await p.evaluate(() => ({
+                opened: document.querySelectorAll('tr.bi-var:not([hidden])').length,
+                overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+                clipped: [...document.querySelectorAll('.var-cmd')].filter(c =>
+                  c.getBoundingClientRect().right > c.closest('.var-btn').getBoundingClientRect().right + 1
+                ).map(c => c.textContent),
+              }));
               await p.close();
               const add = m => fails.push(label + ': ' + m);
+              if (!v.open) add('点 ' + first.command + ' 那一行没有展开');
+              if (v.btns !== first.variants.length + 1) add(\`\${first.command} 应展开 \${first.variants.length + 1} 条写法，实际 \${v.btns}\`);
+              if (v.cmds[0] !== first.command) add('展开后第一条不是不带参数的本体');
+              if (vo.opened !== withVar.length) add(\`应能展开 \${withVar.length} 行，实际 \${vo.opened}\`);
+              if (vo.overflow > 0) add('全部展开后出现横向溢出 ' + vo.overflow + 'px');
+              if (vo.clipped.length) add('展开写法被截断：' + vo.clipped.slice(0, 3).join(', '));
               if (errs.length) add('页面报错 ' + errs.join(' | '));
               if (o.rows !== data.builtins.items.length) add(\`应渲染 \${data.builtins.items.length} 行，实际 \${o.rows}\`);
               if (o.cards !== data.builtins.groups.length) add(\`应 \${data.builtins.groups.length} 张分组卡片，实际 \${o.cards}\`);
