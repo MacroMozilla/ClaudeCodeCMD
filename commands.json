@@ -3,7 +3,8 @@
     "name": "ClaudeCodeCMD",
     "tagline": "Claude Code 内置命令速查 · 122 条全收录",
     "schemaVersion": "0.1.0",
-    "contentVersion": "4.15.0",
+    "contentVersion": "4.16.0",
+    "changeNote": "「复制」和「展开」都挪到第二列，展开后的每条写法按列对齐；顶栏新增「检测更新」",
     "updated": "2026-11-25",
     "uiLanguage": "zh-CN",
     "promptLanguage": "en",
@@ -49,7 +50,7 @@
     "colPurpose": "说明",
     "kindBuiltin": "内置",
     "groupJumpLead": "你现在要干什么",
-    "builtinLead": "Claude Code **自带**的命令，敲一下就能用。**同一类的放一组，组内按使用频率排**；最上面那 4 条是改完代码推荐的检查顺序。「配对」列是这条命令通常所在的那一串，**高亮的就是它自己** —— 点别的命令跳过去。别名写在说明后面。前面带「**▶ N 展开**」的行**点一下就展开**，列出这条命令配上各种固定参数的完整写法，点哪条复制哪条；没有固定参数的命令，「复制」就是完整命令。**已被官方移除的命令一条都没有**。",
+    "builtinLead": "Claude Code **自带**的命令，敲一下就能用。**同一类的放一组，组内按使用频率排**；最上面那 4 条是改完代码推荐的检查顺序。「配对」列是这条命令通常所在的那一串，**高亮的就是它自己** —— 点别的命令跳过去。别名写在说明后面。「复制」旁边带「**▶ N 展开**」的行**点一下就展开**，列出这条命令配上各种固定参数的完整写法，点哪条复制哪条；没有固定参数的命令，「复制」就是完整命令。**已被官方移除的命令一条都没有**。",
     "colCopy": "复制",
     "copyCmd": "复制",
     "copied": "已复制 ✓",
@@ -60,7 +61,16 @@
     "pairsAfter": "接着跑",
     "variantsToggle": "{n} 展开",
     "variantsHint": "点一条就复制整条命令（带参数），粘进 Claude Code 直接回车",
-    "variantsBase": "不带参数"
+    "variantsBase": "不带参数",
+    "updateCheck": "检测更新",
+    "updateChecking": "检测中…",
+    "updateUpToDate": "已是最新",
+    "updateFound": "发现新版本",
+    "updateFoundShort": "有新版",
+    "updateCurrent": "当前",
+    "updateNow": "立即刷新",
+    "updateLater": "稍后再说",
+    "updateFailed": "检测失败，稍后再试"
   },
   "sections": [
     {

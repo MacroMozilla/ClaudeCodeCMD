@@ -150,23 +150,23 @@
     var kind = it.kind !== "builtin"
       ? '<span class="kind-tag k-' + esc(it.kind) + '">' + esc(kindLabel(it.kind)) + "</span>" : "";
     var nv = (it.variants || []).length;
-    // 展开按钮放在命令名前面；没有可展开写法的行留一个等宽空位，命令名才对得齐
+    // 展开按钮和「复制」一起放在第二列，命令名那一列只放命令
     var toggle = nv
       ? '<button type="button" class="var-toggle" aria-expanded="false" aria-controls="' +
           esc(slug(it.command)) + '-v">' + esc(ui.variantsToggle.replace("{n}", nv + 1)) + "</button>"
-      : '<span class="var-slot" aria-hidden="true"></span>';
+      : "";
 
     return el(
       '<tr class="cmd-row bi-row' + (nv ? " has-var" : "") + '" id="' + esc(slug(it.command)) +
         '" data-kind="' + esc(it.kind) + '" data-off="' + (offtable ? "1" : "0") + '">' +
         '<td class="c-bicmd" title="' + esc(it.command + (it.args ? " " + it.args : "")) + '">' +
-          toggle + '<code class="bi-name">' + esc(it.command) + "</code>" +
+          '<code class="bi-name">' + esc(it.command) + "</code>" +
           (it.args ? '<span class="bi-args">' + esc(it.args) + "</span>" : "") +
           kind + offtable + "</td>" +
         '<td class="c-bicopy">' +
           '<button type="button" class="mini-btn" data-copy="' + esc(it.command) +
             '" title="' + esc(ui.copyCmdHint) + '" data-label="' + esc(ui.copyCmd) + '">' +
-            esc(ui.copyCmd) + "</button></td>" +
+            esc(ui.copyCmd) + "</button>" + toggle + "</td>" +
         '<td class="c-bipairs">' + pairCell(it) + "</td>" +
         '<td class="c-bipurpose">' + inline(it.purpose) + (extra.length ? " " + extra.join(" ") : "") + "</td>" +
       "</tr>"
@@ -174,6 +174,7 @@
   }
 
   /* 展开行：这条命令配上各种固定参数的完整写法，按顺序一条一行，点哪条复制哪条。
+     每条按主表的列对齐：命令在第一列、「复制」在第二列、备注在后面 —— 和上面那行一个节奏。
      第一条永远是不带参数的本体，免得展开后还得回到上面那行去复制。 */
   function renderVariantRow(it) {
     var ui = DATA.ui;
@@ -186,8 +187,8 @@
           return '<button type="button" class="var-btn" style="--i:' + Math.min(i, 14) +
             '" data-copy="' + esc(v.cmd) + '" title="' +
             esc(ui.copyCmdHint) + '"><code class="var-cmd">' + esc(v.cmd) + "</code>" +
-            '<span class="var-note">' + (v.note ? esc(v.note) : "") + "</span>" +
-            '<span class="var-state">' + esc(ui.copyCmd) + "</span></button>";
+            '<span class="var-state">' + esc(ui.copyCmd) + "</span>" +
+            '<span class="var-note">' + (v.note ? esc(v.note) : "") + "</span></button>";
         }).join("") + "</div>" +
       "</div></div></td></tr>"
     );
@@ -440,9 +441,82 @@
     }
     if (cmd < m.minCmd) { pairs = Math.max(pairs - (m.minCmd - cmd), 0); cmd = m.minCmd; }
     styleEl.textContent =
+      ":root{--col-cmd:" + cmd + "px;--col-copy:" + copy + "px}" +
       "col.w-bicmd{width:" + cmd + "px}" +
       "col.w-bicopy{width:" + copy + "px}" +
       (pairs ? "col.w-bipairs{width:" + pairs + "px}" : "");
+  }
+
+  // ── 检测更新 ────────────────────────────────────────
+  /* 重新拉一次 commands.json（不走缓存），contentVersion 比当前新就从顶部滑下提示条。
+     手动点「检测更新」会在按钮上回报结果；另外切回这个标签页、以及每 15 分钟会静默查一次。
+     刷新时给页面地址带上 ?v=新版本 —— index.html 本身被 Pages 缓存 10 分钟，普通刷新可能还拿到旧的。 */
+  var UPDATE_SEEN = null;
+  function newer(a, b) {
+    var x = String(a).split("."), y = String(b).split(".");
+    for (var i = 0; i < Math.max(x.length, y.length); i++) {
+      var d = (parseInt(x[i], 10) || 0) - (parseInt(y[i], 10) || 0);
+      if (d) return d > 0;
+    }
+    return false;
+  }
+  function checkUpdate(manual) {
+    var ui = DATA.ui, btn = $("#check-update");
+    if (manual) { btn.disabled = true; btn.textContent = ui.updateChecking; }
+    return fetch("commands.json?t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (json) {
+        var cur = DATA.meta.contentVersion, next = json.meta && json.meta.contentVersion;
+        if (next && newer(next, cur)) {
+          showUpdate(json.meta);
+          if (manual) flashBtn(btn, ui.updateFoundShort + " v" + next, "found");
+        } else if (manual) {
+          flashBtn(btn, ui.updateUpToDate + " v" + cur + " ✓", "done");
+        }
+      })
+      .catch(function () { if (manual) flashBtn(btn, ui.updateFailed, "failed"); });
+  }
+  function flashBtn(btn, text, cls) {
+    btn.textContent = text; btn.classList.add(cls); btn.disabled = false;
+    setTimeout(function () {
+      btn.textContent = DATA.ui.updateCheck; btn.classList.remove(cls);
+    }, 2600);
+  }
+  function showUpdate(meta) {
+    var ui = DATA.ui, bar = $("#update-banner");
+    if (UPDATE_SEEN === meta.contentVersion && !bar.hidden) return;
+    UPDATE_SEEN = meta.contentVersion;
+    bar.innerHTML =
+      '<span class="ub-icon" aria-hidden="true">↻</span>' +
+      '<span class="ub-text"><strong>' + esc(ui.updateFound) + " v" + esc(meta.contentVersion) + "</strong>" +
+        '<span class="ub-cur">（' + esc(ui.updateCurrent) + " v" + esc(DATA.meta.contentVersion) + "）</span>" +
+        (meta.changeNote ? '<span class="ub-note">' + esc(meta.changeNote) + "</span>" : "") +
+      "</span>" +
+      '<button type="button" class="ub-go">' + esc(ui.updateNow) + "</button>" +
+      '<button type="button" class="ub-close" aria-label="' + esc(ui.updateLater) + '" title="' +
+        esc(ui.updateLater) + '">×</button>';
+    bar.hidden = false;
+    bar.offsetHeight;
+    bar.classList.add("show");
+    $(".ub-go", bar).addEventListener("click", function () {
+      location.replace(location.pathname + "?v=" + encodeURIComponent(meta.contentVersion) + location.hash);
+    });
+    $(".ub-close", bar).addEventListener("click", function () {
+      bar.classList.remove("show");
+      setTimeout(function () { bar.hidden = true; }, 320);
+    });
+  }
+  function wireUpdate() {
+    var btn = $("#check-update");
+    btn.textContent = DATA.ui.updateCheck;
+    btn.hidden = false;
+    btn.addEventListener("click", function () { checkUpdate(true); });
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "visible") checkUpdate(false);
+    });
+    setInterval(function () { checkUpdate(false); }, 15 * 60 * 1000);
+    // 从提示条刷新过来的，地址上带着 ?v=，用完就去掉
+    if (/[?&]v=/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash);
   }
 
   function wireEvents() {
@@ -512,6 +586,7 @@
       renderBuiltinHead();
       renderBuiltins();
       wireEvents();
+      wireUpdate();
       trackHeaderHeight();
       sizeColumns();
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(sizeColumns);

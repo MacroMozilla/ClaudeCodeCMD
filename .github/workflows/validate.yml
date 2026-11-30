@@ -82,6 +82,10 @@ jobs:
               if any(w in i['purpose'] for w in ('已移除', '已废弃', 'Removed in', 'Deprecated')):
                   errs.append(f"{i['command']}: 说明里写着已移除/已废弃，这类命令应该整条删掉")
 
+          # 「检测更新」的提示条要显示这一版改了什么
+          if not d['meta'].get('changeNote'):
+              errs.append("meta.changeNote 为空：检测到新版本时提示条里没有改动说明")
+
           if not re.fullmatch(r'\d{4}-\d{2}-\d{2}', d['meta'].get('updated', '')):
               errs.append("meta.updated 必须是 YYYY-MM-DD")
 
