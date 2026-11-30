@@ -427,10 +427,11 @@ table.bi-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
 table.bi-table td { vertical-align: top; }
 /* 超长参数串（/code-review 那种）单行省略，鼠标悬停看全，避免把行撑成四行 */
 /* 命令列宽度由 app.js 按内容量出来；超过上限的长参数串在格子里折行，完整显示，不截断 */
-td.c-bicmd { white-space: normal; overflow-wrap: anywhere; }
+td.c-bicmd { white-space: normal; overflow-wrap: break-word; }
 /* 折行时第二行对齐到命令名，不缩回到展开按钮底下（悬挂缩进 = 按钮宽 + 间距） */
-table.bi-table:not(.col-measure) td.c-bicmd { padding-left: calc(.85rem + 4.75rem); text-indent: -4.75rem; }
-td.c-bicmd .bi-name, td.c-bicmd .var-toggle, td.c-bicmd .var-slot, td.c-bicmd .kind-tag { white-space: nowrap; }
+td.c-bicmd .bi-name, td.c-bicmd .kind-tag { white-space: nowrap; }
+/* 第二列：「复制」+「▶ N 展开」并排，不折行 */
+td.c-bicopy { white-space: nowrap; }
 /* 量列宽用的隐形表：自动布局 + 不折行，量出每列最宽那条的自然宽度 */
 table.col-measure {
   position: absolute !important; left: -99999px; top: 0; visibility: hidden;
@@ -607,26 +608,26 @@ a.cmd-link::after { content: "↗"; font-size: .7em; margin-left: .1em; opacity:
 
 /* ── 带固定参数的命令：点行展开，按顺序一条一行列出完整写法，点哪条复制哪条 ── */
 tr.bi-row.has-var { cursor: pointer; }
-/* 展开按钮在命令名前面，固定宽度；没有的行留同宽空位，命令名竖着对齐 */
-.var-toggle, .var-slot {
-  display: inline-block; width: 4.3rem; margin-right: .45rem; box-sizing: border-box;
-  vertical-align: .08em;
-}
+/* 展开按钮跟在「复制」后面，同在第二列 */
 .var-toggle {
   font: inherit; font-size: .68rem; font-weight: 600; cursor: pointer; white-space: nowrap;
-  padding: .02rem .35rem; border-radius: 999px; text-align: left;
+  margin-left: .4rem; padding: .14rem .45rem; border-radius: 999px;
   background: var(--accent-soft); color: var(--accent);
   border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
   font-variant-numeric: tabular-nums;
+  transition: background-color .2s, color .2s, border-color .2s;
 }
 .var-toggle::before {
-  content: "▶"; display: inline-block; font-size: .7em; margin-right: .3rem; transition: transform .12s;
+  content: "▶"; display: inline-block; font-size: .7em; margin-right: .3rem; transition: transform .2s;
 }
 .var-toggle:hover { border-color: var(--accent); }
 tr.bi-row.open { background: var(--bg-hover); }
 tr.bi-row.open .var-toggle { background: var(--accent); color: var(--bg); }
 tr.bi-row.open .var-toggle::before { transform: rotate(90deg); }
 tr.bi-row.open td { border-bottom-color: transparent; }
+/* 展开时这一行左侧亮一道橙边，和下面写法列表的竖线接上 */
+tr.bi-row.has-var td:first-child { transition: box-shadow .2s; }
+tr.bi-row.open td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
 
 /* 展开动画：外层 grid 行高 0fr → 1fr（高度滑开），内容淡入；每条写法错落着从上方落下 */
 tr.bi-var > td { padding: 0; background: var(--bg-hover); border-bottom: 1px solid transparent; transition: border-color .26s; }
@@ -637,45 +638,108 @@ tr.bi-var[hidden] { display: none !important; }
   transition: grid-template-rows .26s cubic-bezier(.2, .8, .2, 1), opacity .2s ease;
 }
 tr.bi-var.is-open .var-anim { grid-template-rows: 1fr; opacity: 1; }
-.var-inner { overflow: hidden; min-height: 0; padding: 0 .85rem; transition: padding .26s cubic-bezier(.2, .8, .2, 1); }
-tr.bi-var.is-open .var-inner { padding: .1rem .85rem .7rem; }
+.var-inner { overflow: hidden; min-height: 0; padding: 0; transition: padding .26s cubic-bezier(.2, .8, .2, 1); }
+tr.bi-var.is-open .var-inner { padding: 0 0 .45rem; }
 tr.bi-var.is-open .var-btn { animation: var-in .32s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 18ms); }
 @keyframes var-in { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: none; } }
-/* 行本身：展开时左侧亮一道橙边，和下面写法列表的竖线接上 */
-tr.bi-row.has-var td:first-child { transition: box-shadow .2s; }
-tr.bi-row.open td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
-.var-toggle { transition: background-color .2s, color .2s, border-color .2s; }
-.var-hint { margin: 0 0 .35rem; font-size: .72rem; color: var(--fg-faint); }
-.var-list {
-  display: flex; flex-direction: column; gap: .2rem;
-  padding-left: .6rem; border-left: 2px solid var(--accent);
-}
-/* 一条写法一整行：命令 | 备注 | 复制状态 */
+.var-hint { display: none; }
+.var-list { display: flex; flex-direction: column; box-shadow: inset 3px 0 0 var(--accent); }
+
+/* 一条写法一行，和主表同一套列宽（app.js 把量出来的列宽写进 --col-cmd / --col-copy）：
+   命令 → 第一列，「复制」→ 第二列，备注 → 后面 */
 .var-btn {
-  display: grid; grid-template-columns: minmax(max-content, 24rem) 1fr auto; align-items: baseline;
-  gap: 1rem; width: 100%; text-align: left; cursor: pointer;
-  font: inherit; padding: .26rem .7rem; border-radius: 6px;
-  background: var(--bg-sunken); color: var(--fg); border: 1px solid var(--border);
+  display: grid; grid-template-columns: var(--col-cmd, 22rem) var(--col-copy, 9rem) 1fr; align-items: baseline;
+  width: 100%; text-align: left; cursor: pointer;
+  font: inherit; padding: .18rem 0; border: 0; border-top: 1px dashed var(--border);
+  background: transparent; color: var(--fg);
 }
-.var-btn:hover { border-color: var(--accent); }
+.var-btn:first-child { border-top: 0; }
+.var-btn > * { padding-inline: .85rem; min-width: 0; }
+.var-btn:hover { background: color-mix(in srgb, var(--accent) 7%, transparent); }
 .var-btn:hover .var-cmd { color: var(--accent); }
-.var-cmd { font-size: .82rem; white-space: nowrap; }
-.var-note { font-size: .74rem; color: var(--fg-muted); min-width: 0; }
-.var-state { font-size: .7rem; color: var(--fg-faint); white-space: nowrap; }
-.var-btn:hover .var-state { color: var(--accent); }
-.var-btn.done { background: var(--risk-low-bg); border-color: var(--risk-low-fg); }
-.var-btn.done .var-state { color: var(--risk-low-fg); font-weight: 600; }
-.var-btn.failed { background: var(--risk-high-bg); border-color: var(--risk-high-fg); }
-.var-btn.failed .var-state { color: var(--risk-high-fg); }
+/* 命令比主行的命令名缩进一点，看得出是「下面的」 */
+.var-cmd { font-size: .82rem; padding-left: 1.6rem; overflow-wrap: anywhere; }
+.var-cmd::before { content: "└ "; color: var(--fg-faint); margin-left: -1rem; }
+.var-state { justify-self: start; }
+.var-state {
+  /* 左边距 = 单元格内边距 + 主行「复制」按钮自带的 .25rem，两排按钮竖着对齐 */
+  font-size: .72rem; padding: .16rem .5rem; margin-left: 1.1rem; border-radius: 5px; white-space: nowrap;
+  background: var(--bg-sunken); color: var(--fg-muted); border: 1px solid var(--border-strong);
+}
+.var-btn:hover .var-state { color: var(--fg); border-color: var(--fg-faint); }
+.var-note { font-size: .76rem; color: var(--fg-muted); }
+.var-btn.done .var-state { background: var(--risk-low-bg); color: var(--risk-low-fg); border-color: var(--risk-low-fg); font-weight: 600; }
+.var-btn.failed .var-state { background: var(--risk-high-bg); color: var(--risk-high-fg); border-color: var(--risk-high-fg); }
 
 @media (max-width: 44rem) {
   table.bi-table:not(.legend-table) tr.bi-var, tr.bi-var > td { display: block; width: auto; }
-  tr.bi-var.is-open .var-inner { padding: .1rem .5rem .6rem; }
-  .var-list { padding-left: .45rem; }
-  /* 手机上备注挪到命令下面，命令本身不被挤断 */
-  .var-btn { grid-template-columns: 1fr auto; gap: .1rem .6rem; padding: .4rem .55rem; }
-  .var-note { grid-column: 1; grid-row: 2; }
-  .var-state { grid-column: 2; grid-row: 1; }
-  .var-cmd { white-space: normal; word-break: break-word; }
+  /* 手机上：命令 + 复制同一行，备注挪到下面 */
+  .var-btn { grid-template-columns: 1fr auto; gap: .1rem 0; padding: .35rem 0; }
+  .var-btn > * { padding-inline: .5rem; }
+  .var-cmd { padding-left: 1.3rem; }
+  .var-state { grid-column: 2; grid-row: 1; margin-left: 0; margin-right: .5rem; }
+  .var-note { grid-column: 1; grid-row: 2; padding-left: 1.3rem; }
+  /* 主行：命令 | 复制 + 展开 在第一行，说明在第二行（原来手机上复制列是藏起来的） */
+  table.bi-table:not(.legend-table) tr.bi-row { display: grid; grid-template-columns: 1fr auto; }
+  tr.bi-row td.c-bicopy { display: block; grid-column: 2; grid-row: 1; padding: .3rem .5rem 0 0; }
+  tr.bi-row td.c-bicmd { grid-column: 1; grid-row: 1; }
+  tr.bi-row td.c-bipurpose { grid-column: 1 / -1; grid-row: 2; }
 }
-@media print { tr.bi-var { display: none !important; } }
+@media print { tr.bi-var, .check-update, .update-banner { display: none !important; } }
+
+/* ── 检测更新：顶栏按钮 + 顶部滑下的提示条 ───────────── */
+.check-update {
+  font: inherit; font-size: .78rem; padding: .26rem .7rem; border-radius: 999px; cursor: pointer;
+  background: var(--bg-raised); color: var(--fg-muted); border: 1px solid var(--border-strong); white-space: nowrap;
+  transition: background-color .2s, color .2s, border-color .2s;
+}
+.check-update:hover { color: var(--fg); border-color: var(--fg-faint); }
+.check-update:disabled { opacity: .7; cursor: progress; }
+.check-update.done  { color: var(--risk-low-fg);  border-color: var(--risk-low-fg);  background: var(--risk-low-bg); }
+.check-update.found { color: var(--accent);       border-color: var(--accent);       background: var(--accent-soft); }
+.check-update.failed{ color: var(--risk-high-fg); border-color: var(--risk-high-fg); background: var(--risk-high-bg); }
+
+.update-banner {
+  position: fixed; z-index: 50; top: .7rem; left: 50%;
+  width: min(46rem, calc(100vw - 1.4rem));
+  display: flex; align-items: center; gap: .7rem;
+  padding: .6rem .7rem .6rem .9rem; border-radius: 12px;
+  background: color-mix(in srgb, var(--bg-raised) 94%, var(--accent));
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  box-shadow: 0 10px 30px rgba(0,0,0,.45), 0 0 0 1px rgba(0,0,0,.2);
+  transform: translate(-50%, calc(-100% - 1.2rem)); opacity: 0;
+  transition: transform .38s cubic-bezier(.2, .9, .25, 1.15), opacity .25s ease;
+}
+.update-banner.show { transform: translate(-50%, 0); opacity: 1; }
+.update-banner[hidden] { display: none; }
+.ub-icon {
+  display: grid; place-items: center; flex: none; width: 1.7rem; height: 1.7rem; border-radius: 50%;
+  background: var(--accent); color: var(--bg); font-weight: 700;
+}
+.update-banner.show .ub-icon { animation: ub-spin .9s ease .15s; }
+@keyframes ub-spin { from { transform: rotate(-360deg); } to { transform: none; } }
+.ub-text { flex: 1; min-width: 0; font-size: .84rem; line-height: 1.45; }
+.ub-text strong { color: var(--fg); }
+.ub-cur { color: var(--fg-faint); font-size: .76rem; }
+.ub-note { display: block; color: var(--fg-muted); font-size: .78rem; }
+.ub-go {
+  font: inherit; font-size: .8rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+  padding: .35rem .85rem; border-radius: 8px; border: 0;
+  background: var(--accent); color: var(--bg);
+}
+.ub-go:hover { filter: brightness(1.08); }
+.ub-close {
+  font: inherit; font-size: 1.1rem; line-height: 1; cursor: pointer; flex: none;
+  width: 1.8rem; height: 1.8rem; border-radius: 6px; border: 0; background: none; color: var(--fg-faint);
+}
+.ub-close:hover { color: var(--fg); background: var(--bg-hover); }
+@media (max-width: 40rem) {
+  .update-banner { flex-wrap: wrap; }
+  .ub-text { flex-basis: calc(100% - 4.5rem); }
+  .ub-go { margin-left: 2.4rem; }
+}
+/* 手机上「检测更新」挪到标题那一行的右边，不单独占一行把顶栏撑高 */
+@media (max-width: 40rem) {
+  .header-inner { position: relative; }
+  .check-update { position: absolute; top: .45rem; right: .7rem; font-size: .72rem; padding: .2rem .6rem; }
+}
