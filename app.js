@@ -67,18 +67,20 @@
     });
   }
 
-  /* 按钮自己变「已复制 ✓」，两秒后恢复。不弹 toast，不跳转。 */
+  /* 按钮自己变「已复制 ✓」，两秒后恢复。不弹 toast，不跳转。
+     展开行里的写法按钮带着命令和备注，所以只换掉它的状态标签，不动命令本身。 */
   function handleCopy(btn) {
     if (btn.dataset.busy === "1") return;
-    var original = btn.dataset.label;
+    var label = btn.querySelector(".var-state") || btn;
+    var original = label.innerHTML;
     btn.dataset.busy = "1";
     writeClipboard(btn.dataset.copy).then(function () {
-      btn.textContent = DATA.ui.copied; btn.classList.add("done");
+      label.textContent = DATA.ui.copied; btn.classList.add("done");
     }).catch(function () {
-      btn.textContent = DATA.ui.copyFailed; btn.classList.add("failed");
+      label.textContent = DATA.ui.copyFailed; btn.classList.add("failed");
     }).then(function () {
       setTimeout(function () {
-        btn.textContent = original;
+        label.innerHTML = original;
         btn.classList.remove("done", "failed");
         btn.dataset.busy = "0";
       }, 2000);
@@ -147,12 +149,17 @@
       : "";
     var kind = it.kind !== "builtin"
       ? '<span class="kind-tag k-' + esc(it.kind) + '">' + esc(kindLabel(it.kind)) + "</span>" : "";
+    var nv = (it.variants || []).length;
+    var toggle = nv
+      ? '<button type="button" class="var-toggle" aria-expanded="false" aria-controls="' +
+          esc(slug(it.command)) + '-v">' + esc(ui.variantsToggle.replace("{n}", nv + 1)) + "</button>"
+      : "";
 
     return el(
-      '<tr class="cmd-row bi-row" id="' + esc(slug(it.command)) + '" data-kind="' + esc(it.kind) +
-        '" data-off="' + (offtable ? "1" : "0") + '">' +
+      '<tr class="cmd-row bi-row' + (nv ? " has-var" : "") + '" id="' + esc(slug(it.command)) +
+        '" data-kind="' + esc(it.kind) + '" data-off="' + (offtable ? "1" : "0") + '">' +
         '<td class="c-bicmd" title="' + esc(it.command + (it.args ? " " + it.args : "")) + '">' +
-          '<code class="bi-name">' + esc(it.command) + "</code>" +
+          '<code class="bi-name">' + esc(it.command) + "</code>" + toggle +
           (it.args ? '<span class="bi-args">' + esc(it.args) + "</span>" : "") +
           kind + offtable + "</td>" +
         '<td class="c-bicopy">' +
@@ -163,6 +170,33 @@
         '<td class="c-bipurpose">' + inline(it.purpose) + (extra.length ? " " + extra.join(" ") : "") + "</td>" +
       "</tr>"
     );
+  }
+
+  /* 展开行：这条命令配上各种固定参数的完整写法，一条一个按钮，点哪条复制哪条。
+     第一条永远是不带参数的本体，免得展开后还得回到上面那行去复制。 */
+  function renderVariantRow(it) {
+    var ui = DATA.ui;
+    var all = [{ cmd: it.command, note: ui.variantsBase }].concat(it.variants);
+    return el(
+      '<tr class="bi-var" id="' + esc(slug(it.command)) + '-v" hidden><td colspan="4">' +
+        '<p class="var-hint">' + esc(ui.variantsHint) + "</p>" +
+        '<div class="var-grid">' + all.map(function (v) {
+          return '<button type="button" class="var-btn" data-copy="' + esc(v.cmd) + '" title="' +
+            esc(ui.copyCmdHint) + '"><code class="var-cmd">' + esc(v.cmd) + "</code>" +
+            '<span class="var-state">' + (v.note ? esc(v.note) : "") + "</span></button>";
+        }).join("") + "</div>" +
+      "</td></tr>"
+    );
+  }
+
+  function toggleVariants(row, open) {
+    var sub = document.getElementById(row.id + "-v");
+    if (!sub) return;
+    if (open === undefined) open = sub.hidden;
+    sub.hidden = !open;
+    row.classList.toggle("open", open);
+    var t = row.querySelector(".var-toggle");
+    if (t) t.setAttribute("aria-expanded", String(open));
   }
 
   function renderBuiltins() {
@@ -188,7 +222,10 @@
         "</section>"
       );
       var tb = card.querySelector("tbody");
-      rows.forEach(function (it) { tb.appendChild(renderBuiltinRow(it)); });
+      rows.forEach(function (it) {
+        tb.appendChild(renderBuiltinRow(it));
+        if ((it.variants || []).length) tb.appendChild(renderVariantRow(it));
+      });
       body.appendChild(card);
     });
 
@@ -218,7 +255,9 @@
   function haystack(it) {
     if (!it._hay) {
       it._hay = [it.command, it.purpose, it.group, it.args || "", it.formerName || ""]
-        .concat(it.aliases || []).join(" ").toLowerCase();
+        .concat(it.aliases || [])
+        .concat((it.variants || []).map(function (v) { return v.cmd + " " + (v.note || ""); }))
+        .join(" ").toLowerCase();
     }
     return it._hay;
   }
@@ -232,6 +271,9 @@
       if (ok && STATE.query) ok = haystack(it).indexOf(STATE.query) !== -1;
       var row = document.getElementById(slug(it.command));
       if (row) row.hidden = !ok;
+      // 展开行跟着主行走：主行被筛掉就一起藏；回来时保持原来的展开状态
+      var sub = document.getElementById(slug(it.command) + "-v");
+      if (sub) sub.hidden = !ok || !row.classList.contains("open");
       if (ok) shown++;
     });
 
@@ -326,7 +368,13 @@
       if (btn) { handleCopy(btn); return; }
 
       var link = e.target.closest('a[href^="#"]');
-      if (!link) return;
+      if (!link) {
+        // 点有参数写法的那一行（链接、按钮之外的地方）就展开 / 收起；拖选文字不算点击
+        var row = e.target.closest("tr.bi-row.has-var");
+        var sel = window.getSelection && String(window.getSelection());
+        if (row && !sel) toggleVariants(row);
+        return;
+      }
       var id = decodeURIComponent(link.getAttribute("href").slice(1));
       var target = id && document.getElementById(id);
       if (!target) return;

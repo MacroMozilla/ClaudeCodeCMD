@@ -3,7 +3,7 @@
     "name": "ClaudeCodeCMD",
     "tagline": "Claude Code 内置命令速查 · 122 条全收录",
     "schemaVersion": "0.1.0",
-    "contentVersion": "4.12.0",
+    "contentVersion": "4.13.0",
     "updated": "2026-11-25",
     "uiLanguage": "zh-CN",
     "promptLanguage": "en",
@@ -49,7 +49,7 @@
     "colPurpose": "说明",
     "kindBuiltin": "内置",
     "groupJumpLead": "你现在要干什么",
-    "builtinLead": "Claude Code **自带**的命令，敲一下就能用。**同一类的放一组，组内按使用频率排**；最上面那 4 条是改完代码推荐的检查顺序。「配对」列是这条命令通常所在的那一串，**高亮的就是它自己** —— 点别的命令跳过去。别名写在说明后面。**已被官方移除的命令一条都没有**。",
+    "builtinLead": "Claude Code **自带**的命令，敲一下就能用。**同一类的放一组，组内按使用频率排**；最上面那 4 条是改完代码推荐的检查顺序。「配对」列是这条命令通常所在的那一串，**高亮的就是它自己** —— 点别的命令跳过去。别名写在说明后面。带「**N 种写法**」标签的行**点一下就展开**，列出这条命令配上各种固定参数的完整写法，点哪条复制哪条；没有固定参数的命令，「复制」就是完整命令。**已被官方移除的命令一条都没有**。",
     "colCopy": "复制",
     "copyCmd": "复制",
     "copied": "已复制 ✓",
@@ -57,7 +57,10 @@
     "copyCmdHint": "复制这条命令，粘进 Claude Code 直接回车",
     "colPairs": "配对",
     "pairsBefore": "先跑",
-    "pairsAfter": "接着跑"
+    "pairsAfter": "接着跑",
+    "variantsToggle": "{n} 种写法",
+    "variantsHint": "点一条就复制整条命令（带参数），粘进 Claude Code 直接回车",
+    "variantsBase": "不带参数"
   },
   "sections": [
     {
@@ -77,6 +80,88 @@
         "command": "/code-review",
         "args": "[level] [--fix] [--comment] [target]",
         "purpose": "审改动里的正确性 bug；`--fix` 直接改，`ultra` 上云端深审",
+        "variants": [
+          {
+            "cmd": "/code-review --fix",
+            "note": "审完直接改"
+          },
+          {
+            "cmd": "/code-review --comment",
+            "note": "评论到 PR"
+          },
+          {
+            "cmd": "/code-review low",
+            "note": "low：只报高把握的"
+          },
+          {
+            "cmd": "/code-review low --fix",
+            "note": "low：只报高把握的 · 审完直接改"
+          },
+          {
+            "cmd": "/code-review low --comment",
+            "note": "low：只报高把握的 · 评论到 PR"
+          },
+          {
+            "cmd": "/code-review medium",
+            "note": "medium"
+          },
+          {
+            "cmd": "/code-review medium --fix",
+            "note": "medium · 审完直接改"
+          },
+          {
+            "cmd": "/code-review medium --comment",
+            "note": "medium · 评论到 PR"
+          },
+          {
+            "cmd": "/code-review high",
+            "note": "high"
+          },
+          {
+            "cmd": "/code-review high --fix",
+            "note": "high · 审完直接改"
+          },
+          {
+            "cmd": "/code-review high --comment",
+            "note": "high · 评论到 PR"
+          },
+          {
+            "cmd": "/code-review xhigh",
+            "note": "xhigh"
+          },
+          {
+            "cmd": "/code-review xhigh --fix",
+            "note": "xhigh · 审完直接改"
+          },
+          {
+            "cmd": "/code-review xhigh --comment",
+            "note": "xhigh · 评论到 PR"
+          },
+          {
+            "cmd": "/code-review max",
+            "note": "max：最全，最贵"
+          },
+          {
+            "cmd": "/code-review max --fix",
+            "note": "max：最全，最贵 · 审完直接改"
+          },
+          {
+            "cmd": "/code-review max --comment",
+            "note": "max：最全，最贵 · 评论到 PR"
+          },
+          {
+            "cmd": "/code-review ultra",
+            "note": "云端深审"
+          },
+          {
+            "cmd": "/code-review --max-findings all",
+            "note": "列出全部发现"
+          },
+          {
+            "cmd": "/code-review --max-findings default",
+            "note": "恢复默认条数"
+          }
+        ],
         "kind": "skill",
         "group": "审查改动：推荐按这个顺序跑",
         "aliases": [
@@ -223,6 +308,16 @@
         "command": "/ship",
         "args": "[level] [pr] [+bot]",
         "purpose": "提交推送、开 PR、先审一遍，再盯着 PR 自动修；`stop` 结束",
+        "variants": [
+          {
+            "cmd": "/ship +bot",
+            "note": "连机器人评论也处理"
+          },
+          {
+            "cmd": "/ship stop",
+            "note": "结束盯 PR"
+          }
+        ],
         "kind": "skill",
         "group": "提交 · 盯 PR",
         "source": "table",
@@ -239,6 +334,16 @@
         "command": "/steward",
         "args": "[pr] [+bot]",
         "purpose": "只盯 PR，自动修评审意见和挂掉的 CI，不先审；`stop` 结束",
+        "variants": [
+          {
+            "cmd": "/steward +bot",
+            "note": "连机器人评论也处理"
+          },
+          {
+            "cmd": "/steward stop",
+            "note": "结束盯 PR"
+          }
+        ],
         "kind": "skill",
         "group": "提交 · 盯 PR",
         "aliases": [
@@ -288,6 +393,12 @@
         "command": "/doctor",
         "args": "[prompt-audit]",
         "purpose": "体检安装、设置、扩展和 CLAUDE.md，你确认后帮你修",
+        "variants": [
+          {
+            "cmd": "/doctor prompt-audit",
+            "note": "审 CLAUDE.md 等提示词"
+          }
+        ],
         "kind": "skill",
         "group": "排查 · 报问题",
         "aliases": [
@@ -392,6 +503,20 @@
         "command": "/model",
         "args": "[model]",
         "purpose": "切换模型并存为默认；在列表里按 `s` 只改本会话",
+        "variants": [
+          {
+            "cmd": "/model fable"
+          },
+          {
+            "cmd": "/model opus"
+          },
+          {
+            "cmd": "/model sonnet"
+          },
+          {
+            "cmd": "/model haiku"
+          }
+        ],
         "kind": "builtin",
         "group": "模式 · 模型",
         "source": "table",
@@ -406,8 +531,43 @@
       },
       {
         "command": "/effort",
-        "args": "[level|auto|status]",
+        "args": "[level|auto|status|ultracode [on|off]]",
         "purpose": "设思考力度：low～xhigh、max 或 auto；`status` 看当前档",
+        "variants": [
+          {
+            "cmd": "/effort low"
+          },
+          {
+            "cmd": "/effort medium"
+          },
+          {
+            "cmd": "/effort high"
+          },
+          {
+            "cmd": "/effort xhigh"
+          },
+          {
+            "cmd": "/effort max",
+            "note": "只本会话"
+          },
+          {
+            "cmd": "/effort auto",
+            "note": "交给模型定"
+          },
+          {
+            "cmd": "/effort status",
+            "note": "看当前档"
+          },
+          {
+            "cmd": "/effort ultracode"
+          },
+          {
+            "cmd": "/effort ultracode on"
+          },
+          {
+            "cmd": "/effort ultracode off"
+          }
+        ],
         "kind": "builtin",
         "group": "模式 · 模型",
         "source": "table",
@@ -424,6 +584,14 @@
         "command": "/fast",
         "args": "[on|off]",
         "purpose": "开关快速模式",
+        "variants": [
+          {
+            "cmd": "/fast on"
+          },
+          {
+            "cmd": "/fast off"
+          }
+        ],
         "kind": "builtin",
         "group": "模式 · 模型",
         "source": "table"
@@ -432,6 +600,21 @@
         "command": "/advisor",
         "args": "[model|off]",
         "purpose": "开关顾问：关键节点请第二个模型给建议",
+        "variants": [
+          {
+            "cmd": "/advisor fable"
+          },
+          {
+            "cmd": "/advisor opus"
+          },
+          {
+            "cmd": "/advisor sonnet"
+          },
+          {
+            "cmd": "/advisor off",
+            "note": "关掉顾问"
+          }
+        ],
         "kind": "builtin",
         "group": "模式 · 模型",
         "source": "table"
@@ -497,6 +680,12 @@
         "command": "/context",
         "args": "[all]",
         "purpose": "用彩色方格图看上下文占用，附优化建议",
+        "variants": [
+          {
+            "cmd": "/context all",
+            "note": "展开逐项明细"
+          }
+        ],
         "kind": "builtin",
         "group": "上下文 · 对话",
         "source": "table",
@@ -513,6 +702,12 @@
         "command": "/autocompact",
         "args": "[auto|size]",
         "purpose": "设自动压缩的触发点；`auto` 恢复默认",
+        "variants": [
+          {
+            "cmd": "/autocompact auto",
+            "note": "恢复默认触发点"
+          }
+        ],
         "kind": "builtin",
         "group": "上下文 · 对话",
         "source": "table",
@@ -664,6 +859,12 @@
         "command": "/goal",
         "args": "[condition|clear]",
         "purpose": "设一个目标，Claude 跨多轮一直做到达成",
+        "variants": [
+          {
+            "cmd": "/goal clear",
+            "note": "清掉当前目标"
+          }
+        ],
         "kind": "builtin",
         "group": "后台 · 并行 · 定时",
         "source": "table"
@@ -880,6 +1081,12 @@
         "command": "/config",
         "args": "[key=value ...]",
         "purpose": "打开设置；也可 `/config key=value` 直接改",
+        "variants": [
+          {
+            "cmd": "/config --help",
+            "note": "列出所有可设的 key"
+          }
+        ],
         "kind": "builtin",
         "group": "项目配置 · 权限",
         "aliases": [
@@ -927,8 +1134,31 @@
       },
       {
         "command": "/import",
-        "args": "[codex|gemini|cursor]",
+        "args": "[codex|gemini|cursor] [--dry-run]",
         "purpose": "把 Codex、Gemini CLI 或 Cursor 的配置搬进来",
+        "variants": [
+          {
+            "cmd": "/import codex"
+          },
+          {
+            "cmd": "/import codex --dry-run",
+            "note": "只预览不写"
+          },
+          {
+            "cmd": "/import gemini"
+          },
+          {
+            "cmd": "/import gemini --dry-run",
+            "note": "只预览不写"
+          },
+          {
+            "cmd": "/import cursor"
+          },
+          {
+            "cmd": "/import cursor --dry-run",
+            "note": "只预览不写"
+          }
+        ],
         "kind": "builtin",
         "group": "项目配置 · 权限",
         "source": "table"
@@ -937,6 +1167,20 @@
         "command": "/mcp",
         "args": "[reconnect|enable|disable] [server|all]",
         "purpose": "管理 MCP 服务的连接和授权",
+        "variants": [
+          {
+            "cmd": "/mcp reconnect all",
+            "note": "全部重连"
+          },
+          {
+            "cmd": "/mcp enable all",
+            "note": "全部启用"
+          },
+          {
+            "cmd": "/mcp disable all",
+            "note": "全部停用"
+          }
+        ],
         "kind": "builtin",
         "group": "扩展：MCP / skill / plugin",
         "source": "table",
@@ -990,6 +1234,20 @@
         "command": "/plugin",
         "args": "[subcommand]",
         "purpose": "管理插件：安装、启用、停用",
+        "variants": [
+          {
+            "cmd": "/plugin list"
+          },
+          {
+            "cmd": "/plugin install"
+          },
+          {
+            "cmd": "/plugin enable"
+          },
+          {
+            "cmd": "/plugin disable"
+          }
+        ],
         "kind": "builtin",
         "group": "扩展：MCP / skill / plugin",
         "source": "table",
@@ -1013,6 +1271,12 @@
         "command": "/reload-plugins",
         "args": "[--force]",
         "purpose": "重载插件，改动不用重启就生效",
+        "variants": [
+          {
+            "cmd": "/reload-plugins --force",
+            "note": "跳过缓存提醒"
+          }
+        ],
         "kind": "builtin",
         "group": "扩展：MCP / skill / plugin",
         "source": "table"
@@ -1035,6 +1299,41 @@
         "command": "/claude-api",
         "args": "[subcommand]",
         "purpose": "加载 Claude API 与 Managed Agents 参考资料",
+        "variants": [
+          {
+            "cmd": "/claude-api migrate"
+          },
+          {
+            "cmd": "/claude-api upgrade"
+          },
+          {
+            "cmd": "/claude-api api-version"
+          },
+          {
+            "cmd": "/claude-api managed-agents-onboard"
+          },
+          {
+            "cmd": "/claude-api managed-agents-secure"
+          },
+          {
+            "cmd": "/claude-api prompt-audit"
+          },
+          {
+            "cmd": "/claude-api cost-optimize"
+          },
+          {
+            "cmd": "/claude-api latency-optimize"
+          },
+          {
+            "cmd": "/claude-api build-eval"
+          },
+          {
+            "cmd": "/claude-api hillclimb"
+          },
+          {
+            "cmd": "/claude-api preserved-thinking-migration"
+          }
+        ],
         "kind": "skill",
         "group": "扩展：MCP / skill / plugin",
         "source": "table"
@@ -1065,6 +1364,14 @@
         "command": "/design",
         "args": "[brief]",
         "purpose": "在画布上出 UI 稿、页面流程、落地页或海报",
+        "variants": [
+          {
+            "cmd": "/design consent"
+          },
+          {
+            "cmd": "/design revoke"
+          }
+        ],
         "kind": "skill",
         "group": "做文档 · 做图 · 做演示",
         "source": "table"
@@ -1141,6 +1448,36 @@
         "command": "/color",
         "args": "[color|default]",
         "purpose": "设置本会话输入栏的颜色",
+        "variants": [
+          {
+            "cmd": "/color red"
+          },
+          {
+            "cmd": "/color blue"
+          },
+          {
+            "cmd": "/color green"
+          },
+          {
+            "cmd": "/color yellow"
+          },
+          {
+            "cmd": "/color purple"
+          },
+          {
+            "cmd": "/color orange"
+          },
+          {
+            "cmd": "/color pink"
+          },
+          {
+            "cmd": "/color cyan"
+          },
+          {
+            "cmd": "/color default",
+            "note": "恢复默认"
+          }
+        ],
         "kind": "builtin",
         "group": "界面 · 外观 · 快捷键",
         "source": "table"
@@ -1156,6 +1493,16 @@
         "command": "/tui",
         "args": "[classic|fullscreen]",
         "purpose": "切换经典 / 全屏渲染，带着对话重启",
+        "variants": [
+          {
+            "cmd": "/tui classic",
+            "note": "经典渲染"
+          },
+          {
+            "cmd": "/tui fullscreen",
+            "note": "全屏渲染"
+          }
+        ],
         "kind": "builtin",
         "group": "界面 · 外观 · 快捷键",
         "source": "table"
@@ -1192,6 +1539,20 @@
         "command": "/voice",
         "args": "[hold|tap|off]",
         "purpose": "开关语音听写",
+        "variants": [
+          {
+            "cmd": "/voice hold",
+            "note": "按住说话"
+          },
+          {
+            "cmd": "/voice tap",
+            "note": "点一下开关"
+          },
+          {
+            "cmd": "/voice off",
+            "note": "关闭"
+          }
+        ],
         "kind": "builtin",
         "group": "界面 · 外观 · 快捷键",
         "source": "table"
