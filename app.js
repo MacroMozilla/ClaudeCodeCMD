@@ -91,6 +91,7 @@
 
   /* 复制紧挨着命令名 —— 看到哪条就在原地复制，不用把视线甩到行尾 */
   var BI_COLS = [
+    { key: "colToggle",  cls: "c-bitog" },
     { key: "colCommand", cls: "c-bicmd" },
     { key: "colCopy",    cls: "c-bicopy" },
     { key: "colPairs",   cls: "c-bipairs" },
@@ -150,7 +151,7 @@
     var kind = it.kind !== "builtin"
       ? '<span class="kind-tag k-' + esc(it.kind) + '">' + esc(kindLabel(it.kind)) + "</span>" : "";
     var nv = (it.variants || []).length;
-    // 展开按钮和「复制」一起放在第二列，命令名那一列只放命令
+    // 展开按钮单独占最前面一列（第 0 列），没有可展开写法的行这一格空着；命令第 1 列，复制第 2 列
     var toggle = nv
       ? '<button type="button" class="var-toggle" aria-expanded="false" aria-controls="' +
           esc(slug(it.command)) + '-v">' + esc(ui.variantsToggle.replace("{n}", nv + 1)) + "</button>"
@@ -159,14 +160,15 @@
     return el(
       '<tr class="cmd-row bi-row' + (nv ? " has-var" : "") + '" id="' + esc(slug(it.command)) +
         '" data-kind="' + esc(it.kind) + '" data-off="' + (offtable ? "1" : "0") + '">' +
+        '<td class="c-bitog">' + toggle + "</td>" +
         '<td class="c-bicmd" title="' + esc(it.command + (it.args ? " " + it.args : "")) + '">' +
           '<code class="bi-name">' + esc(it.command) + "</code>" +
-          (it.args ? '<span class="bi-args">' + esc(it.args) + "</span>" : "") +
+          (it.args ? '<span class="bi-args">' + esc(it.args).replace(/\|/g, "|<wbr>") + "</span>" : "") +
           kind + offtable + "</td>" +
         '<td class="c-bicopy">' +
           '<button type="button" class="mini-btn" data-copy="' + esc(it.command) +
             '" title="' + esc(ui.copyCmdHint) + '" data-label="' + esc(ui.copyCmd) + '">' +
-            esc(ui.copyCmd) + "</button>" + toggle + "</td>" +
+            esc(ui.copyCmd) + "</button></td>" +
         '<td class="c-bipairs">' + pairCell(it) + "</td>" +
         '<td class="c-bipurpose">' + inline(it.purpose) + (extra.length ? " " + extra.join(" ") : "") + "</td>" +
       "</tr>"
@@ -180,7 +182,7 @@
     var ui = DATA.ui;
     var all = [{ cmd: it.command, note: ui.variantsBase }].concat(it.variants);
     return el(
-      '<tr class="bi-var" id="' + esc(slug(it.command)) + '-v" hidden><td colspan="4">' +
+      '<tr class="bi-var" id="' + esc(slug(it.command)) + '-v" hidden><td colspan="5">' +
         '<div class="var-anim"><div class="var-inner">' +
         '<p class="var-hint">' + esc(ui.variantsHint) + "</p>" +
         '<div class="var-list">' + all.map(function (v, i) {
@@ -233,7 +235,7 @@
             '<span class="gc-why">' + esc(g.why) + "</span>" +
           "</header>" +
           '<table class="bi-table"><colgroup>' +
-            '<col class="w-bicmd"><col class="w-bicopy"><col class="w-bipairs"><col class="w-bipurpose">' +
+            '<col class="w-bitog"><col class="w-bicmd"><col class="w-bicopy"><col class="w-bipairs"><col class="w-bipurpose">' +
           "</colgroup><tbody></tbody></table>" +
         "</section>"
       );
@@ -405,7 +407,7 @@
     });
     $("#builtin-body").appendChild(t);
     var out = {};
-    ["c-bicmd", "c-bicopy", "c-bipairs"].forEach(function (k) {
+    ["c-bitog", "c-bicmd", "c-bicopy", "c-bipairs"].forEach(function (k) {
       var ws = $$("td." + k, tb).map(function (td) {
         if (!td.offsetWidth) return 0;
         var rg = document.createRange(); rg.selectNodeContents(td);
@@ -418,10 +420,10 @@
       while (ws.length > 1 && ws[0] > ws[1] * 1.3) ws.shift();
       out[k] = ws[0] || 0;
     });
-    // 命令列的下限：最长的命令名（不折行）+ 展开按钮位 + 两侧内边距
+    // 命令列的下限：最长的命令名（不折行）+ 两侧内边距
     var cell = $("td.c-bicmd", tb), cs = cell && getComputedStyle(cell);
     out.minCmd = cell ? Math.ceil(Math.max.apply(null, $$(".bi-name", tb).map(function (n) {
-      return n.getBoundingClientRect().width + (n.previousElementSibling ? n.previousElementSibling.getBoundingClientRect().width : 0);
+      return n.getBoundingClientRect().width;
     })) + 8 + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight)) : 0;
     t.remove();
     return out;
@@ -433,15 +435,17 @@
     var m = measureColumns();
     var rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
     var total = $("#builtin-body").getBoundingClientRect().width;
-    var cmd = m["c-bicmd"], copy = m["c-bicopy"], pairs = m["c-bipairs"];
-    var room = total - copy - 28 * rem;
-    if (cmd + pairs > room) {
+    var tog = m["c-bitog"], cmd = m["c-bicmd"], copy = m["c-bicopy"], pairs = m["c-bipairs"];
+    var room = total - tog - copy - 28 * rem;
+    // 只差几个像素（< 3%）就别压：压一点点会让最宽那条折行，反而在列间空出一大块
+    if (cmd + pairs > room * 1.03) {
       var k = Math.max(room, 0) / (cmd + pairs);
       cmd = Math.floor(cmd * k); pairs = Math.floor(pairs * k);
     }
     if (cmd < m.minCmd) { pairs = Math.max(pairs - (m.minCmd - cmd), 0); cmd = m.minCmd; }
     styleEl.textContent =
-      ":root{--col-cmd:" + cmd + "px;--col-copy:" + copy + "px}" +
+      ":root{--col-tog:" + tog + "px;--col-cmd:" + cmd + "px;--col-copy:" + copy + "px}" +
+      "col.w-bitog{width:" + tog + "px}" +
       "col.w-bicmd{width:" + cmd + "px}" +
       "col.w-bicopy{width:" + copy + "px}" +
       (pairs ? "col.w-bipairs{width:" + pairs + "px}" : "");
