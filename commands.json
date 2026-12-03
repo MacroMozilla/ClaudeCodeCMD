@@ -3,8 +3,8 @@
     "name": "ClaudeCodeCMD",
     "tagline": "Claude Code 内置命令速查 · 122 条全收录",
     "schemaVersion": "0.1.0",
-    "contentVersion": "4.17.1",
-    "changeNote": "CLAUDE.md 记下常用命令 /autocompact auto all",
+    "contentVersion": "4.17.2",
+    "changeNote": "/autocompact 展开里加上 /autocompact auto all",
     "updated": "2026-11-25",
     "uiLanguage": "zh-CN",
     "promptLanguage": "en",
@@ -727,6 +727,10 @@
           {
             "cmd": "/autocompact auto",
             "note": "恢复默认触发点"
+          },
+          {
+            "cmd": "/autocompact auto all",
+            "note": "所有 1M 模型都回到默认（约 400K）"
           },
           {
             "cmd": "/autocompact 500k",

@@ -321,7 +321,7 @@
 - 自由填写的参数（`[prompt]` `[target]` `<path>` 这种）没法穷举，不展开；这类命令和没有参数的命令一样，「复制」复制的就是完整命令本身。
 - 展开后每条写法和主表按列对齐：最前面的展开列空着，命令在命令列，「复制」在复制列，备注在后面；展开区底色比表格深一档；第一条永远是不带参数的本体。
 
-共 25 条命令可展开、110 种带参数的写法：
+共 25 条命令可展开、111 种带参数的写法：
 
 | 命令 | 带参数的写法 |
 |---|---|
@@ -335,7 +335,7 @@
 | `/advisor` | `/advisor fable` `/advisor opus` `/advisor sonnet` `/advisor off` |
 | `/output-style` | `/output-style concise` |
 | `/context` | `/context all` |
-| `/autocompact` | `/autocompact auto` `/autocompact 500k` |
+| `/autocompact` | `/autocompact auto` `/autocompact auto all` `/autocompact 500k` |
 | `/copy` | `/copy 2` `/copy 3` |
 | `/loop` | `/loop 5m` |
 | `/goal` | `/goal clear` `/goal stop` `/goal off` `/goal reset` `/goal none` `/goal cancel` |
