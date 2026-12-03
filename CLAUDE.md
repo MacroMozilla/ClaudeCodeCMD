@@ -26,3 +26,11 @@ Claude Code 内置命令速查页，GitHub Pages 从 `master` 直发：https://m
 - 已被官方移除的命令不收；对照官方 Commands 文档和 CHANGELOG 核，核到的版本写进 `builtins.basedOn`。
 - 改了任何文件都把 `meta.contentVersion` 加一位，同步 `index.html` 里 `style.css` / `app.js` 的 `?v=`（CI 查）。
 - **检测更新**（2026-11-30 他定）：顶栏「检测更新」按钮 + 发现新版本时从顶部滑下的提示条。每次加 `contentVersion` 时把 `meta.changeNote` 改成这一版的一句话改动（提示条里显示）。
+
+## 他常用的命令（复制用）
+
+```
+/autocompact auto all
+```
+
+所有 1M 模型的自动压缩窗口都回到官方默认（约 400K，到 ~367K 时压缩）。
